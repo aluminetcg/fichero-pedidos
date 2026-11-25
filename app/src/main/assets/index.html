@@ -146,6 +146,36 @@ dl{margin:0;display:flex;flex-direction:column;gap:6px}
 .ayuda{color:var(--muted);font-size:15px}
 .fila-btn{display:flex;flex-wrap:wrap;gap:8px}
 
+.ico{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico.grande{width:54px;height:54px;stroke-width:1.5;color:var(--accent);background:var(--accent-soft);border-radius:50%;padding:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.card,.tile,.tabs{box-shadow:0 1px 2px rgba(42,26,40,.05),0 8px 20px rgba(42,26,40,.06)}
+.saludo{color:var(--muted);font-weight:600;font-size:16px}
+.titulo{display:flex;flex-direction:column;gap:2px}
+.fab{position:fixed;right:20px;bottom:20px;z-index:5;padding:16px 24px;font-size:18px;box-shadow:0 6px 20px rgba(179,32,79,.4)}
+.wrap{padding-bottom:120px}
+.tabs{align-self:flex-start;flex-wrap:wrap;gap:4px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px}
+.tabs a{display:inline-flex;align-items:center;gap:8px;border-bottom:0;margin:0;border-radius:999px;padding:10px 18px;font-size:18px}
+.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.tile{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
+.tile-ico{grid-row:1 / span 2;width:50px;height:50px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:22px}
+.card.pago-nada{border-left:7px solid var(--bad)}
+.card.pago-sena{border-left:7px solid var(--warn)}
+.card.pago-completo{border-left:7px solid var(--ok)}
+.hora{display:inline-flex;align-items:center;gap:8px}
+.hora .ico{color:var(--accent);font-size:20px}
+.quien{display:flex;align-items:center;gap:10px;text-decoration:none}
+.quien span:last-child{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.avatar{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 18px var(--display)}
+.chip{display:inline-flex;align-items:center;gap:6px}
+.enlace{display:inline-flex;align-items:center;gap:5px;vertical-align:bottom}
+.proxima .marca{width:46px;height:46px;stroke-width:1.6;opacity:.95}
+.proxima .lado{flex:1 1 240px}
+legend{display:flex;align-items:center;gap:8px}
+legend .ico{color:var(--accent)}
+.sheet-head h2{display:flex;align-items:center;gap:10px}
+
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
 dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:22px;width:min(740px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:hidden}
@@ -183,20 +213,23 @@ textarea{min-height:92px;resize:vertical}
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Fichero de Pedidos</h1>
+    <div class="titulo">
+      <p class="saludo" id="saludo"></p>
+      <h1>Fichero de Pedidos</h1>
+    </div>
     <div class="top-actions">
-      <button class="btn" id="btn-avisos" type="button">Avisos</button>
-      <button class="btn" id="btn-copia" type="button">Copia de seguridad</button>
-      <button class="btn" id="btn-nuevo-cliente" type="button">+ Cliente</button>
-      <button class="btn primary" id="btn-nuevo-pedido" type="button">+ Nuevo pedido</button>
+      <button class="btn small" id="btn-avisos" type="button" data-ico="bell">Avisos</button>
+      <button class="btn small" id="btn-copia" type="button" data-ico="save">Copia de seguridad</button>
+      <button class="btn small" id="btn-nuevo-cliente" type="button" data-ico="user">Nuevo cliente</button>
+      <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
     </div>
   </header>
 
   <nav class="tabs" aria-label="Secciones">
-    <a href="#entregas" id="tab-entregas">Entregas</a>
-    <a href="#calendario" id="tab-calendario">Calendario</a>
-    <a href="#mapa" id="tab-mapa">Mapa</a>
-    <a href="#clientes" id="tab-clientes">Clientes</a>
+    <a href="#entregas" id="tab-entregas" data-ico="truck">Entregas</a>
+    <a href="#calendario" id="tab-calendario" data-ico="calendar">Calendario</a>
+    <a href="#mapa" id="tab-mapa" data-ico="pin">Mapa</a>
+    <a href="#clientes" id="tab-clientes" data-ico="users">Clientes</a>
   </nav>
 
   <p class="aviso" id="aviso" hidden></p>
@@ -209,11 +242,11 @@ textarea{min-height:92px;resize:vertical}
   <form class="sheet" id="form-pedido" novalidate>
     <div class="sheet-head">
       <h2 id="dp-titulo">Nuevo pedido</h2>
-      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body">
       <fieldset>
-        <legend>Cliente</legend>
+        <legend data-ico="user">Cliente</legend>
         <div class="campo">
           <label for="p-cliente">Quién hace el pedido</label>
           <select id="p-cliente"></select>
@@ -226,7 +259,7 @@ textarea{min-height:92px;resize:vertical}
       </fieldset>
 
       <fieldset>
-        <legend>Pedido</legend>
+        <legend data-ico="box">Pedido</legend>
         <div class="campo"><label for="p-pedido">Qué pidió</label><textarea id="p-pedido"></textarea></div>
         <div class="campo">
           <span class="lbl">Agregados</span>
@@ -242,7 +275,7 @@ textarea{min-height:92px;resize:vertical}
       </fieldset>
 
       <fieldset>
-        <legend>Pago</legend>
+        <legend data-ico="money">Pago</legend>
         <div class="campo"><label for="p-total">Precio total</label><input type="number" id="p-total" inputmode="numeric" min="0" step="1"><small>Opcional. Si lo cargás, la app calcula la seña y lo que falta cobrar.</small></div>
         <div class="seg" role="radiogroup" aria-label="Estado del pago">
           <label class="pill"><input type="radio" name="p-pago" id="p-pago-nada" value="nada"><span>Sin pago</span></label>
@@ -253,7 +286,7 @@ textarea{min-height:92px;resize:vertical}
       </fieldset>
 
       <fieldset>
-        <legend>Entrega</legend>
+        <legend data-ico="truck">Entrega</legend>
         <div class="dos">
           <div class="campo"><label for="p-fecha">Fecha</label><input type="date" id="p-fecha"></div>
           <div class="campo"><label for="p-hora">Hora</label><input type="time" id="p-hora"></div>
@@ -280,7 +313,7 @@ textarea{min-height:92px;resize:vertical}
     <div class="sheet-foot">
       <button class="btn danger left" type="button" id="p-eliminar">Eliminar pedido</button>
       <button class="btn" type="button" data-cerrar>Cancelar</button>
-      <button class="btn primary" type="submit" id="p-guardar">Guardar pedido</button>
+      <button class="btn primary" type="submit" id="p-guardar" data-ico="check">Guardar pedido</button>
     </div>
   </form>
 </dialog>
@@ -290,7 +323,7 @@ textarea{min-height:92px;resize:vertical}
   <form class="sheet" id="form-cliente" novalidate>
     <div class="sheet-head">
       <h2 id="dc-titulo">Nuevo cliente</h2>
-      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body">
       <div class="dos">
@@ -317,7 +350,7 @@ textarea{min-height:92px;resize:vertical}
     <div class="sheet-foot">
       <button class="btn danger left" type="button" id="c-eliminar">Eliminar cliente</button>
       <button class="btn" type="button" data-cerrar>Cancelar</button>
-      <button class="btn primary" type="submit" id="c-guardar">Guardar cliente</button>
+      <button class="btn primary" type="submit" id="c-guardar" data-ico="check">Guardar cliente</button>
     </div>
   </form>
 </dialog>
@@ -327,12 +360,12 @@ textarea{min-height:92px;resize:vertical}
   <div class="sheet">
     <div class="sheet-head">
       <h2 id="df-titulo">Cliente</h2>
-      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body" id="ficha-body"></div>
     <div class="sheet-foot">
-      <button class="btn" type="button" id="f-editar">Editar datos</button>
-      <button class="btn primary" type="button" id="f-pedido">+ Nuevo pedido</button>
+      <button class="btn" type="button" id="f-editar" data-ico="edit">Editar datos</button>
+      <button class="btn primary" type="button" id="f-pedido" data-ico="plus">Nuevo pedido</button>
     </div>
   </div>
 </dialog>
@@ -342,19 +375,19 @@ textarea{min-height:92px;resize:vertical}
   <div class="sheet">
     <div class="sheet-head">
       <h2 id="da-titulo">Avisos de entregas</h2>
-      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body">
       <p class="aviso" id="a-estado" hidden></p>
       <fieldset>
-        <legend>Cuándo avisar</legend>
+        <legend data-ico="clock">Cuándo avisar</legend>
         <label class="check"><input type="checkbox" id="a-vispera"> El día anterior a las 20:00, con las entregas de mañana</label>
         <label class="check"><input type="checkbox" id="a-manana"> El mismo día a las 8:00, con las entregas de hoy</label>
         <label class="check"><input type="checkbox" id="a-hora"> Una hora antes de cada entrega que tenga hora</label>
       </fieldset>
       <div class="fila-btn">
         <button class="btn" type="button" id="a-permiso">Abrir permisos de avisos</button>
-        <button class="btn primary" type="button" id="a-probar">Probar un aviso ahora</button>
+        <button class="btn primary" type="button" id="a-probar" data-ico="bell">Probar un aviso ahora</button>
       </div>
       <p class="ayuda">Los avisos salen solo de los pedidos pendientes que tienen fecha. Si un aviso llega tarde, revisá que la tablet no tenga la app en “ahorro de batería”.</p>
     </div>
@@ -366,18 +399,18 @@ textarea{min-height:92px;resize:vertical}
   <div class="sheet">
     <div class="sheet-head">
       <h2 id="dk-titulo">Copia de seguridad</h2>
-      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body">
       <p>Todo lo que cargás queda guardado solo en esta tablet. Guardá una copia cada tanto, así no se pierde nada si la tablet se rompe o se cambia.</p>
       <p class="pago-info" id="k-ultima"></p>
       <fieldset>
-        <legend>Guardar</legend>
+        <legend data-ico="save">Guardar</legend>
         <p>Crea un archivo con todos los clientes, pedidos y fotos. Conviene guardarlo en Google Drive.</p>
-        <button class="btn primary" type="button" id="k-guardar" style="align-self:flex-start">Guardar copia ahora</button>
+        <button class="btn primary" type="button" id="k-guardar" data-ico="save" style="align-self:flex-start">Guardar copia ahora</button>
       </fieldset>
       <fieldset>
-        <legend>Restaurar</legend>
+        <legend data-ico="back">Restaurar</legend>
         <p>Reemplaza todo lo que hay en la app por lo que tiene el archivo de copia.</p>
         <div class="campo"><label for="k-archivo">Archivo de copia</label><input type="file" id="k-archivo" accept="application/json,.json"></div>
         <p id="k-resumen"></p>
@@ -412,6 +445,50 @@ function add(e, kid){
   if (kid == null || kid === false) return;
   if (Array.isArray(kid)) { kid.forEach(function(x){ add(e, x); }); return; }
   e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+}
+
+/* ---------- iconos ---------- */
+var ICO = {
+  plus:"M12 5v14M5 12h14",
+  truck:"M1 3h15v13H1zM16 8h4l3 3v5h-7zM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  calendar:"M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18",
+  pin:"M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0zM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  users:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  user:"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  bell:"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
+  save:"M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8",
+  check:"M20 6L9 17l-5-5",
+  edit:"M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z",
+  chat:"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z",
+  gift:"M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z",
+  clock:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+  money:"M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+  nav:"M3 11l19-9-9 19-2-8-8-2z",
+  x:"M18 6L6 18M6 6l12 12",
+  mail:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+  flame:"M12 2c2 3 4 4.5 4 7a4 4 0 0 1-8 0c0-2.5 2-4 4-7zM12 13v9M8 22h8",
+  box:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96L12 12.01l8.73-5.05M12 22.08V12",
+  back:"M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10"
+};
+function ico(nombre, clase){
+  var NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "ico" + (clase ? " " + clase : "")); svg.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", ICO[nombre] || ""); svg.append(p);
+  return svg;
+}
+document.querySelectorAll("[data-ico]").forEach(function(el){ el.prepend(ico(el.dataset.ico)); });
+function colorear(el, nombre){
+  var n = 0, t = txt(nombre);
+  for (var i = 0; i < t.length; i++) n = (n * 31 + t.charCodeAt(i)) % 360;
+  el.style.background = "hsl(" + n + " 70% 90%)"; el.style.color = "hsl(" + n + " 55% 28%)";
+}
+function avatar(nombre){
+  var a = h("span",{class:"avatar","aria-hidden":"true",text:(txt(nombre).trim().charAt(0) || "?").toUpperCase()});
+  colorear(a, nombre); return a;
+}
+function saludo(){
+  var d = new Date(), hr = d.getHours();
+  return (hr < 12 ? "¡Buen día!" : hr < 20 ? "¡Buenas tardes!" : "¡Buenas noches!") + " Hoy es " + fmtDia.format(d) + ".";
 }
 
 /* ---------- estado ---------- */
@@ -469,7 +546,10 @@ function enlaceWhatsApp(cel){
 }
 var FOTOS = new Map();
 function fotoUrl(id){ return FOTOS.get(txt(id)) || null; }
-function link(href, texto){ return h("a",{href:href,target:"_blank",rel:"noopener",text:texto}); }
+var ICO_ENLACE = {"Cómo llegar":"nav", "WhatsApp":"chat"};
+function link(href, texto){
+  return h("a",{class:"enlace",href:href,target:"_blank",rel:"noopener"}, ICO_ENLACE[texto] ? ico(ICO_ENLACE[texto]) : null, texto);
+}
 
 /* ---------- guardado ---------- */
 function idLocal(){ return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
@@ -570,9 +650,9 @@ function tarjetaPedido(id, p, opciones){
   var fecha = fechaOk(p.fecha), hora = horaOk(p.hora);
   var pago = p.pago === "completo" ? ["completo","Pago completo"] : p.pago === "sena" ? ["sena","Seña 50%"] : ["nada","Sin pago"];
   var chips = [];
-  if (p.topper) chips.push("Topper de cumpleaños");
-  if (p.velita) chips.push("Velita");
-  if (p.tarjeta) chips.push("Tarjeta");
+  if (p.topper) chips.push(["gift","Topper de cumpleaños"]);
+  if (p.velita) chips.push(["flame","Velita"]);
+  if (p.tarjeta) chips.push(["mail","Tarjeta"]);
 
   var dl = h("dl");
   function dato(k, v){ if (v) dl.append(h("div",{class:"dato"}, h("dt",{text:k}), h("dd",null,v))); }
@@ -604,25 +684,27 @@ function tarjetaPedido(id, p, opciones){
   } else dato("Recibe", "El mismo cliente");
 
   var btnEntrega = h("button",{class:"btn small" + (p.entregado ? " done" : ""),type:"button",
-    text:p.entregado ? "Entregado ✓" : "Marcar entregado",
     onclick:function(){
       this.disabled = true;
       api.cambiar("pedidos", id, {entregado:!p.entregado}).catch(function(){ toast("No se pudo guardar. Probá de nuevo."); pintar(); });
     }});
 
-  return h("article",{class:"card" + (p.entregado ? " entregado" : "")},
+  btnEntrega.append(ico("check"), p.entregado ? "Entregado" : "Marcar entregado");
+
+  return h("article",{class:"card pago-" + pago[0] + (p.entregado ? " entregado" : "")},
     h("div",{class:"card-top"},
-      h("span",{class:"hora"}, hora || "Sin hora",
+      h("span",{class:"hora"}, ico("clock"), hora || "Sin hora",
         opciones.conFecha && fecha ? h("small",{text:mayus(fmtCorto.format(aFecha(fecha)))}) : null),
       h("span",{class:"estado " + pago[0], text:pago[1]})),
-    opciones.sinCliente ? null : h("button",{class:"quien",type:"button",text:nombreCliente(p.clienteId),
-      onclick:function(){ if (S.clientes.has(p.clienteId)) abrirFicha(p.clienteId); }}),
+    opciones.sinCliente ? null : h("button",{class:"quien",type:"button",
+      onclick:function(){ if (S.clientes.has(p.clienteId)) abrirFicha(p.clienteId); }},
+      avatar(nombreCliente(p.clienteId)), h("span",{text:nombreCliente(p.clienteId)})),
     h("p",{class:"texto",text:txt(p.pedido) || "Sin descripción"}),
-    chips.length ? h("div",{class:"chips"}, chips.map(function(x){ return h("span",{class:"chip",text:x}); })) : null,
+    chips.length ? h("div",{class:"chips"}, chips.map(function(x){ return h("span",{class:"chip"}, ico(x[0]), x[1]); })) : null,
     p.tarjeta && txt(p.notaTarjeta).trim() ? h("p",{class:"nota",text:"Tarjeta: “" + txt(p.notaTarjeta).trim() + "”"}) : null,
     dl,
     h("div",{class:"card-actions"}, btnEntrega,
-      h("button",{class:"btn small",type:"button",text:"Editar",onclick:function(){ abrirPedido(id, null); }})));
+      h("button",{class:"btn small",type:"button",onclick:function(){ abrirPedido(id, null); }}, ico("edit"), "Editar")));
 }
 
 function ordenPedidos(a, b){
@@ -642,9 +724,9 @@ function vistaEntregas(){
   var suma = deben.reduce(function(s, e){ return s + saldo(e[1]); }, 0);
 
   var out = [avisoProxima(pend, hoy), h("section",{class:"tiles","aria-label":"Resumen"},
-    h("div",{class:"tile"}, h("b",{text:nHoy}), h("span",{text:"para entregar hoy"})),
-    h("div",{class:"tile"}, h("b",{text:nSem}), h("span",{text:"en los próximos 7 días"})),
-    h("div",{class:"tile cobro"}, h("b",{text:suma ? plata(suma) : deben.length}),
+    h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("truck")), h("b",{text:nHoy}), h("span",{text:"para entregar hoy"})),
+    h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("calendar")), h("b",{text:nSem}), h("span",{text:"en los próximos 7 días"})),
+    h("div",{class:"tile cobro"}, h("span",{class:"tile-ico"}, ico("money")), h("b",{text:suma ? plata(suma) : deben.length}),
       h("span",{text:suma ? "falta cobrar · " + deben.length + (deben.length === 1 ? " pedido" : " pedidos") : "pedidos sin pago completo"})))];
 
   var seg = h("div",{class:"seg",role:"radiogroup","aria-label":"Qué pedidos mostrar"});
@@ -658,8 +740,8 @@ function vistaEntregas(){
 
   var lista = S.filtro === "pendientes" ? pend : S.filtro === "entregados" ? todos.filter(function(e){ return e[1].entregado; }).reverse() : todos;
   if (!lista.length){
-    out.push(h("div",{class:"vacio"},
-      h("p",{text:S.modo === "cargando" ? "Cargando pedidos…" : S.filtro === "entregados" ? "Todavía no hay pedidos entregados." : "No hay pedidos pendientes."}),
+    out.push(h("div",{class:"vacio"}, ico("box","grande"),
+      h("p",{text:S.modo === "cargando" ? "Cargando pedidos…" : S.filtro === "entregados" ? "Todavía no hay pedidos entregados." : "¡Al día! No hay pedidos pendientes."}),
       S.modo === "cargando" ? null : h("button",{class:"btn primary",type:"button",text:"+ Nuevo pedido",onclick:function(){ abrirPedido(null, null); }})));
     return out;
   }
@@ -685,13 +767,14 @@ function vistaEntregas(){
 function avisoProxima(pend, hoy){
   var prox = pend.filter(function(e){ var f = fechaOk(e[1].fecha); return f && f >= hoy; })[0];
   if (!prox) return h("section",{class:"proxima libre","aria-label":"Próxima entrega"},
-    h("span",{text:S.modo === "cargando" ? "Cargando…" : "No hay entregas programadas."}));
+    h("span",{text:S.modo === "cargando" ? "Cargando…" : "Todo tranquilo: no hay entregas programadas."}));
   var id = prox[0], p = prox[1], f = fechaOk(p.fecha);
   var dias = Math.round((aFecha(f) - aFecha(hoy)) / 86400000);
   var cuando = dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : mayus(fmtCorto.format(aFecha(f))) + " · en " + dias + " días";
   if (horaOk(p.hora)) cuando += " · " + horaOk(p.hora) + " h";
   var lugar = p.lugar === "evento" ? "Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : "") : "Casa del cliente";
   return h("section",{class:"proxima","aria-label":"Próxima entrega"},
+    ico("truck","marca"),
     h("div",{class:"lado"},
       h("span",{class:"rot",text:"Próxima entrega"}),
       h("span",{class:"cuando",text:cuando}),
@@ -902,7 +985,7 @@ function pintarListaClientes(){
   cont.replaceChildren();
   if (!lista.length){
     cont.className = "";
-    cont.append(h("div",{class:"vacio"},
+    cont.append(h("div",{class:"vacio"}, ico("box","grande"),
       h("p",{text:S.modo === "cargando" ? "Cargando clientes…" : q ? "No hay clientes que coincidan con la búsqueda." : "Todavía no cargaste clientes."}),
       S.modo === "cargando" || q ? null : h("button",{class:"btn primary",type:"button",text:"+ Cliente",onclick:function(){ abrirCliente(null); }})));
     return;
@@ -916,6 +999,7 @@ function pintarListaClientes(){
     if (prox) linea += " · próxima entrega: " + etiquetaDia(fechaOk(prox[1].fecha)).toLowerCase();
     var foto = fotoUrl(c.fotoId);
     var ini = h("span",{class:"inicial","aria-hidden":"true"});
+    colorear(ini, c.nombre);
     if (foto) ini.append(h("img",{src:foto,alt:"",loading:"lazy"})); else ini.textContent = (txt(c.nombre).trim().charAt(0) || "?").toUpperCase();
     cont.append(h("button",{class:"card cliente",type:"button",onclick:function(){ abrirFicha(id); }}, ini,
       h("span",{class:"info"},
@@ -933,6 +1017,7 @@ function pintar(){
     if (v === n) $("tab-" + n).setAttribute("aria-current","page"); else $("tab-" + n).removeAttribute("aria-current");
   });
   pintarAviso();
+  $("saludo").textContent = saludo();
   var main = $("main");
   var teniaFoco = document.activeElement && document.activeElement.id === "buscar";
   if (v === "clientes" && $("lista-clientes")) { pintarListaClientes(); }
