@@ -291,6 +291,18 @@ textarea{min-height:92px;resize:vertical}
           <div class="campo"><label for="p-fecha">Fecha</label><input type="date" id="p-fecha"></div>
           <div class="campo"><label for="p-hora">Hora</label><input type="time" id="p-hora"></div>
         </div>
+        <div class="campo">
+          <span class="lbl">Avisarme antes de esta entrega</span>
+          <div class="dos">
+            <input type="number" id="p-aviso-cant" inputmode="numeric" min="0" step="1" placeholder="Ej.: 3" aria-label="Cuánto tiempo antes avisar">
+            <select id="p-aviso-unidad" aria-label="Unidad de tiempo">
+              <option value="dias">días antes</option>
+              <option value="horas">horas antes</option>
+              <option value="min">minutos antes</option>
+            </select>
+          </div>
+          <small id="p-aviso-info"></small>
+        </div>
         <div class="seg" role="radiogroup" aria-label="Lugar de entrega">
           <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-casa" value="casa"><span>En la casa del cliente</span></label>
           <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-evento" value="evento"><span>En un evento o salón</span></label>
@@ -389,6 +401,7 @@ textarea{min-height:92px;resize:vertical}
         <button class="btn" type="button" id="a-permiso">Abrir permisos de avisos</button>
         <button class="btn primary" type="button" id="a-probar" data-ico="bell">Probar un aviso ahora</button>
       </div>
+      <p class="ayuda">Además, en cada pedido podés poner un aviso propio: tantos días, horas o minutos antes de la entrega.</p>
       <p class="ayuda">Los avisos salen solo de los pedidos pendientes que tienen fecha. Si un aviso llega tarde, revisá que la tablet no tenga la app en “ahorro de batería”.</p>
     </div>
   </div>
@@ -653,6 +666,7 @@ function tarjetaPedido(id, p, opciones){
   if (p.topper) chips.push(["gift","Topper de cumpleaños"]);
   if (p.velita) chips.push(["flame","Velita"]);
   if (p.tarjeta) chips.push(["mail","Tarjeta"]);
+  if (avisoPropio(p) && !p.entregado) chips.push(["bell","Aviso " + textoAntes(avisoPropio(p)) + " antes"]);
 
   var dl = h("dl");
   function dato(k, v){ if (v) dl.append(h("div",{class:"dato"}, h("dt",{text:k}), h("dd",null,v))); }
@@ -908,6 +922,21 @@ function lugarCorto(p){
   var c = S.clientes.get(p.clienteId) || {};
   return p.lugar === "evento" ? (txt(p.eventoNombre).trim() || txt(p.eventoDireccion).trim() || "Evento") : (txt(c.direccion).trim() || "Casa del cliente");
 }
+var UNIDAD_MS = {min:60000, horas:3600000, dias:86400000};
+function avisoPropio(p){
+  var n = Math.floor(Number(p.avisoCant));
+  return n > 0 ? {n:n, u:UNIDAD_MS[p.avisoUnidad] ? p.avisoUnidad : "dias"} : null;
+}
+function textoAntes(a){
+  var u = a.u === "dias" ? (a.n === 1 ? "día" : "días") : a.u === "horas" ? (a.n === 1 ? "hora" : "horas") : (a.n === 1 ? "minuto" : "minutos");
+  return a.n + " " + u;
+}
+function momentoAviso(fecha, hora, a){
+  var d = aFecha(fecha);
+  if (hora) d.setHours(Number(hora.slice(0,2)), Number(hora.slice(3,5)), 0, 0); else d.setHours(9, 0, 0, 0);
+  if (a.u === "dias") d.setDate(d.getDate() - a.n); else d = new Date(d.getTime() - a.n * UNIDAD_MS[a.u]);
+  return d;
+}
 function programarAvisos(){
   if (!(window.Android && window.Android.programarAvisos)) return;
   try {
@@ -921,6 +950,12 @@ function programarAvisos(){
         var d = aFecha(f); d.setHours(Number(hr.slice(0,2)), Number(hr.slice(3,5)) - 60, 0, 0);
         if (d.getTime() > ahora) lista.push({id:"h-" + id, cuando:d.getTime(), titulo:"Entrega en 1 hora · " + hr,
           texto:nombreCliente(p.clienteId) + " · " + lugarCorto(p)});
+      }
+      var propio = avisoPropio(p);
+      if (propio){
+        var mp = momentoAviso(f, hr, propio);
+        if (mp.getTime() > ahora) lista.push({id:"p-" + id, cuando:mp.getTime(), titulo:"Entrega en " + textoAntes(propio),
+          texto:mayus(fmtCorto.format(aFecha(f))) + (hr ? " " + hr : "") + " · " + nombreCliente(p.clienteId) + " · " + (txt(p.pedido).split("\n")[0] || lugarCorto(p))});
       }
     });
     Object.keys(porDia).forEach(function(f){
@@ -1173,6 +1208,16 @@ function sincronizar(){
     else info = "La seña del 50% es " + plata(t/2) + ". Falta cobrar " + plata(t) + ".";
   }
   $("p-pago-info").textContent = info;
+  var av = avisoPropio({avisoCant:$("p-aviso-cant").value, avisoUnidad:$("p-aviso-unidad").value}), f = fechaOk($("p-fecha").value), msg;
+  if (!av) msg = "Opcional. Poné cuánto antes querés que la tablet te avise de este pedido.";
+  else if (!f) msg = "Poné la fecha de entrega para que pueda avisarte.";
+  else {
+    var cuando = momentoAviso(f, horaOk($("p-hora").value), av);
+    msg = cuando.getTime() > Date.now()
+      ? "Te va a avisar el " + fmtDia.format(cuando) + " a las " + pad(cuando.getHours()) + ":" + pad(cuando.getMinutes()) + "." + (horaOk($("p-hora").value) ? "" : " Como el pedido no tiene hora, se cuenta desde las 9:00.")
+      : "Ese momento ya pasó, así que no va a avisar. Probá con menos tiempo.";
+  }
+  $("p-aviso-info").textContent = msg;
 }
 $("form-pedido").addEventListener("input", sincronizar);
 $("form-pedido").addEventListener("change", sincronizar);
@@ -1193,6 +1238,8 @@ function abrirPedido(id, clienteId, fechaInicial){
   $("p-total").value = total(p) || "";
   ponerRadio("p-pago", p.pago === "completo" || p.pago === "sena" ? p.pago : "nada");
   $("p-fecha").value = fechaOk(p.fecha) || (id ? "" : fechaOk(fechaInicial)); $("p-hora").value = horaOk(p.hora);
+  var avp = avisoPropio(p);
+  $("p-aviso-cant").value = avp ? avp.n : ""; $("p-aviso-unidad").value = avp ? avp.u : "dias";
   ponerRadio("p-lugar", p.lugar === "evento" ? "evento" : "casa");
   $("p-ev-nombre").value = txt(p.eventoNombre); $("p-ev-direccion").value = txt(p.eventoDireccion); $("p-ev-link").value = txt(p.eventoUbicacion);
   ponerRadio("p-recibe", p.recibeOtro ? "otro" : "mismo");
@@ -1224,6 +1271,7 @@ $("form-pedido").addEventListener("submit", async function(ev){
       notaTarjeta:tarjeta ? $("p-nota").value.trim() : "", cumple:$("p-cumple").value.trim(), detalle:$("p-detalle").value.trim(),
       total:isFinite(t) && t > 0 ? t : 0, pago:radio("p-pago") || "nada",
       fecha:fechaOk($("p-fecha").value), hora:horaOk($("p-hora").value),
+      avisoCant:Math.max(0, Math.floor(Number($("p-aviso-cant").value)) || 0), avisoUnidad:$("p-aviso-unidad").value,
       lugar:evento ? "evento" : "casa",
       eventoNombre:evento ? $("p-ev-nombre").value.trim() : "", eventoDireccion:evento ? $("p-ev-direccion").value.trim() : "",
       eventoUbicacion:evento ? $("p-ev-link").value.trim() : "",
