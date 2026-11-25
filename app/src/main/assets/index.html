@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fichero de Pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: agenda de entregas por día a la izquierda del pulgar, todo en tarjetas grandes para tocar en tablet. */
+:root{
+  --bg:#F4EFF2; --surface:#FFFFFF; --ink:#2A1A28; --muted:#6E5B6B; --line:#E3D8DF;
+  --accent:#B3204F; --accent-ink:#FFFFFF; --accent-soft:#F8E1E9;
+  --ok:#2F7A4D; --ok-bg:#E1F1E6; --warn:#8A5200; --warn-bg:#FBEBCF; --bad:#A8321F; --bad-bg:#F9E0DA;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:16px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1B1219; --surface:#271A25; --ink:#F3E9F0; --muted:#B9A6B4; --line:#3F2D3B;
+    --accent:#F06A93; --accent-ink:#2A0A16; --accent-soft:#44202F;
+    --ok:#7FD19C; --ok-bg:#173524; --warn:#F0C16A; --warn-bg:#3A2B0C; --bad:#F39A88; --bad-bg:#3D1A13;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1B1219; --surface:#271A25; --ink:#F3E9F0; --muted:#B9A6B4; --line:#3F2D3B;
+  --accent:#F06A93; --accent-ink:#2A0A16; --accent-soft:#44202F;
+  --ok:#7FD19C; --ok-bg:#173524; --warn:#F0C16A; --warn-bg:#3A2B0C; --bad:#F39A88; --bad-bg:#3D1A13;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 80px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:22px;font-weight:700}
+h3{font-size:19px;font-weight:700}
+p{margin:0}
+a{color:var(--accent);font-weight:600}
+img{max-width:100%}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top-actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:12px 20px;min-height:48px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:8px 14px;min-height:42px;font-size:15px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.done{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.btn:disabled{opacity:.55;cursor:default}
+
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line)}
+.tabs a{font-family:var(--display);font-size:19px;font-weight:700;text-decoration:none;color:var(--muted);padding:10px 16px;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+.aviso{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-weight:600;font-size:15px}
+.aviso[hidden]{display:none}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{color:var(--muted);font-size:15px;font-weight:600}
+.tile.cobro b{color:var(--accent)}
+
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative;cursor:pointer}
+.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pill span{display:block;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 16px;font-weight:600;min-height:46px}
+.pill input:checked + span{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.pill input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.search{flex:1 1 240px}
+
+.dia{display:flex;flex-direction:column;gap:10px}
+.dia-head{display:flex;align-items:baseline;gap:10px}
+.dia-head h2{font-size:21px}
+.dia-head small{color:var(--muted);font-weight:600;font-size:15px}
+.dia.atrasado .dia-head h2{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.entregado{opacity:.72}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hora{font-family:var(--display);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.hora small{font-family:var(--body);font-size:14px;color:var(--muted);font-weight:600;margin-left:6px}
+.estado{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.estado.completo{background:var(--ok-bg);color:var(--ok)}
+.estado.sena{background:var(--warn-bg);color:var(--warn)}
+.estado.nada{background:var(--bad-bg);color:var(--bad)}
+.quien{font:inherit;font-family:var(--display);font-size:20px;font-weight:700;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;overflow-wrap:anywhere}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:700}
+.dato{display:grid;grid-template-columns:86px 1fr;gap:8px;font-size:16px}
+.dato dt{color:var(--muted);font-weight:600}
+.dato dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+dl{margin:0;display:flex;flex-direction:column;gap:6px}
+.nota{border-left:4px solid var(--accent);padding:4px 0 4px 12px;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+
+.cliente{flex-direction:row;align-items:center;gap:14px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.cliente .inicial{flex:none;width:58px;height:58px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--display);font-size:26px;font-weight:700;overflow:hidden}
+.cliente .inicial img{width:100%;height:100%;object-fit:cover}
+.cliente .info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.cliente .info b{font-family:var(--display);font-size:19px;overflow-wrap:anywhere}
+.cliente .info span{color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+
+.proxima{background:var(--accent);color:var(--accent-ink);border-radius:var(--r);padding:16px 20px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+.proxima .rot{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.9}
+.proxima .cuando{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.proxima .que{font-weight:600;overflow-wrap:anywhere}
+.proxima .lado{display:flex;flex-direction:column;gap:2px;min-width:0}
+.proxima .btn{background:transparent;color:var(--accent-ink);border-color:var(--accent-ink)}
+.proxima.libre{background:var(--surface);color:var(--muted);border:1.5px dashed var(--line);font-weight:600}
+
+.cal-nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cal-nav h2{flex:1 1 200px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-sem{text-align:center;color:var(--muted);font-weight:700;font-size:14px;padding:2px 0}
+.cal-dia{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;min-height:86px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;align-items:stretch;text-align:left;cursor:pointer;min-width:0}
+.cal-dia .num{font-family:var(--display);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.cal-dia.hoy .num{background:var(--accent);color:var(--accent-ink);border-radius:999px;align-self:flex-start;padding:0 9px}
+.cal-dia.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.cal-dia.pasado{opacity:.6}
+.cal-item{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:1px 6px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-item.hecho{background:var(--ok-bg);color:var(--ok)}
+.cal-mas{font-size:13px;color:var(--muted);font-weight:700}
+.cal-cuenta{display:none;align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;font-size:13px;font-weight:700}
+@media (max-width:640px){ .cal-dia{min-height:62px;padding:5px} .cal-item,.cal-mas{display:none} .cal-cuenta{display:block} }
+
+.vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
+
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:22px;width:min(740px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(20,8,16,.55)}
+.sheet{display:flex;flex-direction:column;min-height:0;flex:1}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1.5px solid var(--line)}
+.sheet-body{padding:18px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:18px;min-height:0}
+.sheet-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1.5px solid var(--line)}
+.sheet-foot .left{margin-right:auto}
+fieldset{border:1.5px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+legend{font-family:var(--display);font-weight:700;font-size:18px;padding:0 8px}
+.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
+.campo > label, .campo > .lbl{font-weight:700;font-size:15px}
+.campo small{color:var(--muted);font-size:14px}
+.dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+input[type=text],input[type=tel],input[type=url],input[type=number],input[type=date],input[type=time],input[type=search],select,textarea{
+  font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:50px;width:100%;min-width:0}
+textarea{min-height:92px;resize:vertical}
+.check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
+.check input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+.checks{display:flex;flex-wrap:wrap;gap:6px 22px}
+.pago-info{font-weight:700;color:var(--accent)}
+[hidden]{display:none !important}
+.foto-prev{border-radius:14px;max-height:260px;object-fit:cover;width:100%;border:1.5px solid var(--line)}
+.foto-casa{border-radius:14px;width:100%;max-height:420px;object-fit:cover;border:1.5px solid var(--line)}
+.ficha-datos{display:flex;flex-direction:column;gap:8px}
+.lista-pedidos{display:flex;flex-direction:column;gap:12px}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;max-width:calc(100% - 32px);z-index:2147483647;text-align:center}
+#toast:empty{display:none}
+@media (prefers-reduced-motion:no-preference){ .btn,.pill span{transition:background-color .15s,border-color .15s} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Fichero de Pedidos</h1>
+    <div class="top-actions">
+      <button class="btn" id="btn-copia" type="button">Copia de seguridad</button>
+      <button class="btn" id="btn-nuevo-cliente" type="button">+ Cliente</button>
+      <button class="btn primary" id="btn-nuevo-pedido" type="button">+ Nuevo pedido</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Secciones">
+    <a href="#entregas" id="tab-entregas">Entregas</a>
+    <a href="#calendario" id="tab-calendario">Calendario</a>
+    <a href="#clientes" id="tab-clientes">Clientes</a>
+  </nav>
+
+  <p class="aviso" id="aviso" hidden></p>
+
+  <main id="main"></main>
+</div>
+
+<!-- Pedido -->
+<dialog id="dlg-pedido" aria-labelledby="dp-titulo">
+  <form class="sheet" id="form-pedido" novalidate>
+    <div class="sheet-head">
+      <h2 id="dp-titulo">Nuevo pedido</h2>
+      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <fieldset>
+        <legend>Cliente</legend>
+        <div class="campo">
+          <label for="p-cliente">Quién hace el pedido</label>
+          <select id="p-cliente"></select>
+        </div>
+        <div id="p-nuevo" class="dos">
+          <div class="campo"><label for="p-n-nombre">Nombre</label><input type="text" id="p-n-nombre" autocomplete="off"></div>
+          <div class="campo"><label for="p-n-celular">Número de celular</label><input type="tel" id="p-n-celular" inputmode="tel" autocomplete="off"></div>
+          <div class="campo" style="grid-column:1/-1"><label for="p-n-direccion">Ubicación de la casa</label><input type="text" id="p-n-direccion" autocomplete="off"><small>La foto de la casa se agrega después, desde la ficha del cliente.</small></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pedido</legend>
+        <div class="campo"><label for="p-pedido">Qué pidió</label><textarea id="p-pedido"></textarea></div>
+        <div class="campo">
+          <span class="lbl">Agregados</span>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="p-topper"> Topper de cumpleaños</label>
+            <label class="check"><input type="checkbox" id="p-velita"> Velita</label>
+            <label class="check"><input type="checkbox" id="p-tarjeta"> Tarjeta</label>
+          </div>
+        </div>
+        <div class="campo" id="p-nota-wrap"><label for="p-nota">Nota que lleva la tarjeta</label><textarea id="p-nota"></textarea></div>
+        <div class="campo"><label for="p-cumple">Cumpleaños de</label><input type="text" id="p-cumple" autocomplete="off"><small>Nombre y edad, si es para un cumpleaños.</small></div>
+        <div class="campo"><label for="p-detalle">Detalle adicional</label><textarea id="p-detalle"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pago</legend>
+        <div class="campo"><label for="p-total">Precio total</label><input type="number" id="p-total" inputmode="numeric" min="0" step="1"><small>Opcional. Si lo cargás, la app calcula la seña y lo que falta cobrar.</small></div>
+        <div class="seg" role="radiogroup" aria-label="Estado del pago">
+          <label class="pill"><input type="radio" name="p-pago" id="p-pago-nada" value="nada"><span>Sin pago</span></label>
+          <label class="pill"><input type="radio" name="p-pago" id="p-pago-sena" value="sena"><span>Seña 50%</span></label>
+          <label class="pill"><input type="radio" name="p-pago" id="p-pago-completo" value="completo"><span>Pago completo</span></label>
+        </div>
+        <p class="pago-info" id="p-pago-info"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Entrega</legend>
+        <div class="dos">
+          <div class="campo"><label for="p-fecha">Fecha</label><input type="date" id="p-fecha"></div>
+          <div class="campo"><label for="p-hora">Hora</label><input type="time" id="p-hora"></div>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Lugar de entrega">
+          <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-casa" value="casa"><span>En la casa del cliente</span></label>
+          <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-evento" value="evento"><span>En un evento o salón</span></label>
+        </div>
+        <div id="p-evento" class="dos">
+          <div class="campo"><label for="p-ev-nombre">Salón o lugar del evento</label><input type="text" id="p-ev-nombre" autocomplete="off"></div>
+          <div class="campo"><label for="p-ev-direccion">Dónde queda</label><input type="text" id="p-ev-direccion" autocomplete="off"></div>
+          <div class="campo" style="grid-column:1/-1"><label for="p-ev-link">Enlace de ubicación</label><input type="url" id="p-ev-link" inputmode="url" autocomplete="off"><small>Opcional. Pegá el enlace de Google Maps o de WhatsApp.</small></div>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Quién recibe">
+          <label class="pill"><input type="radio" name="p-recibe" id="p-recibe-mismo" value="mismo"><span>Recibe el mismo cliente</span></label>
+          <label class="pill"><input type="radio" name="p-recibe" id="p-recibe-otro" value="otro"><span>Recibe otra persona</span></label>
+        </div>
+        <div id="p-recibe-datos" class="dos">
+          <div class="campo"><label for="p-r-nombre">Nombre de quien recibe</label><input type="text" id="p-r-nombre" autocomplete="off"></div>
+          <div class="campo"><label for="p-r-celular">Celular de quien recibe</label><input type="tel" id="p-r-celular" inputmode="tel" autocomplete="off"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn danger left" type="button" id="p-eliminar">Eliminar pedido</button>
+      <button class="btn" type="button" data-cerrar>Cancelar</button>
+      <button class="btn primary" type="submit" id="p-guardar">Guardar pedido</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cliente: editar -->
+<dialog id="dlg-cliente" aria-labelledby="dc-titulo">
+  <form class="sheet" id="form-cliente" novalidate>
+    <div class="sheet-head">
+      <h2 id="dc-titulo">Nuevo cliente</h2>
+      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <div class="dos">
+        <div class="campo"><label for="c-nombre">Nombre</label><input type="text" id="c-nombre" autocomplete="off"></div>
+        <div class="campo"><label for="c-celular">Número de celular</label><input type="tel" id="c-celular" inputmode="tel" autocomplete="off"></div>
+      </div>
+      <div class="campo"><label for="c-direccion">Ubicación de la casa</label><input type="text" id="c-direccion" autocomplete="off"><small>Calle y número, barrio o una referencia para llegar.</small></div>
+      <div class="campo"><label for="c-link">Enlace de ubicación</label><input type="url" id="c-link" inputmode="url" autocomplete="off"><small>Opcional. Pegá el enlace de Google Maps o de WhatsApp.</small></div>
+      <div class="campo" id="c-foto-wrap">
+        <label for="c-foto">Foto de la casa</label>
+        <img class="foto-prev" id="c-foto-prev" alt="Foto de la casa" hidden>
+        <input type="file" id="c-foto" accept="image/*">
+        <button class="btn small" type="button" id="c-foto-quitar" hidden style="align-self:flex-start">Quitar foto</button>
+      </div>
+      <p class="aviso" id="c-foto-no" hidden>No se pudo abrir el guardado de fotos en esta tablet.</p>
+      <div class="campo"><label for="c-notas">Notas del cliente</label><textarea id="c-notas"></textarea></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn danger left" type="button" id="c-eliminar">Eliminar cliente</button>
+      <button class="btn" type="button" data-cerrar>Cancelar</button>
+      <button class="btn primary" type="submit" id="c-guardar">Guardar cliente</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Cliente: ficha -->
+<dialog id="dlg-ficha" aria-labelledby="df-titulo">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="df-titulo">Cliente</h2>
+      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+    </div>
+    <div class="sheet-body" id="ficha-body"></div>
+    <div class="sheet-foot">
+      <button class="btn" type="button" id="f-editar">Editar datos</button>
+      <button class="btn primary" type="button" id="f-pedido">+ Nuevo pedido</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Copia de seguridad -->
+<dialog id="dlg-copia" aria-labelledby="dk-titulo">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="dk-titulo">Copia de seguridad</h2>
+      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <p>Todo lo que cargás queda guardado solo en esta tablet. Guardá una copia cada tanto, así no se pierde nada si la tablet se rompe o se cambia.</p>
+      <p class="pago-info" id="k-ultima"></p>
+      <fieldset>
+        <legend>Guardar</legend>
+        <p>Crea un archivo con todos los clientes, pedidos y fotos. Conviene guardarlo en Google Drive.</p>
+        <button class="btn primary" type="button" id="k-guardar" style="align-self:flex-start">Guardar copia ahora</button>
+      </fieldset>
+      <fieldset>
+        <legend>Restaurar</legend>
+        <p>Reemplaza todo lo que hay en la app por lo que tiene el archivo de copia.</p>
+        <div class="campo"><label for="k-archivo">Archivo de copia</label><input type="file" id="k-archivo" accept="application/json,.json"></div>
+        <p id="k-resumen"></p>
+        <button class="btn danger" type="button" id="k-restaurar" hidden style="align-self:flex-start">Restaurar esta copia</button>
+      </fieldset>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+function h(tag, props){
+  var e = document.createElement(tag), i, k;
+  if (props) for (k in props){
+    var v = props[k];
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.slice(0,2) === "on") e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (i = 2; i < arguments.length; i++) add(e, arguments[i]);
+  return e;
+}
+function add(e, kid){
+  if (kid == null || kid === false) return;
+  if (Array.isArray(kid)) { kid.forEach(function(x){ add(e, x); }); return; }
+  e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+}
+
+/* ---------- estado ---------- */
+var S = { clientes:new Map(), pedidos:new Map(), modo:"cargando", db:null, assets:null,
+          filtro:"pendientes", q:"", fichaId:null, lento:false, mes:null, dia:null };
+var LS_KEY = "fichero-pedidos-v1", LS_COPIA = "fichero-ultima-copia";
+
+/* ---------- fechas y plata ---------- */
+function pad(n){ return String(n).padStart(2,"0"); }
+function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function masDias(n){ var d = new Date(); d.setDate(d.getDate()+n); return iso(d); }
+function fechaOk(s){ return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ""; }
+function horaOk(s){ return typeof s === "string" && /^\d{2}:\d{2}$/.test(s) ? s : ""; }
+var fmtDia = new Intl.DateTimeFormat("es-AR",{weekday:"long",day:"numeric",month:"long"});
+var fmtCorto = new Intl.DateTimeFormat("es-AR",{weekday:"short",day:"numeric",month:"short"});
+function aFecha(s){ var p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function mayus(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+function etiquetaDia(s){
+  if (!s) return "Sin fecha";
+  if (s === iso(new Date())) return "Hoy";
+  if (s === masDias(1)) return "Mañana";
+  return mayus(fmtDia.format(aFecha(s)));
+}
+var fmtPlata = new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0});
+function plata(n){ return fmtPlata.format(n); }
+function total(p){ var n = Number(p.total); return isFinite(n) && n > 0 ? n : 0; }
+function saldo(p){ var t = total(p); return p.pago === "completo" ? 0 : p.pago === "sena" ? t/2 : t; }
+function txt(v){ return typeof v === "string" ? v : ""; }
+function norm(s){ return txt(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
+
+/* ---------- enlaces ---------- */
+function enlaceMapa(url, direccion){
+  url = txt(url).trim(); direccion = txt(direccion).trim();
+  if (/^https:\/\//i.test(url)) return url;
+  if (direccion) return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(direccion);
+  return null;
+}
+function enlaceWhatsApp(cel){
+  var d = txt(cel).replace(/\D/g,"");
+  if (d.length < 8) return null;
+  if (d.indexOf("54") !== 0) d = "549" + d.replace(/^0/,"");
+  return "https://wa.me/" + d;
+}
+var FOTOS = new Map();
+function fotoUrl(id){ return FOTOS.get(txt(id)) || null; }
+function link(href, texto){ return h("a",{href:href,target:"_blank",rel:"noopener",text:texto}); }
+
+/* ---------- guardado ---------- */
+function idLocal(){ return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function guardarLocal(){
+  localStorage.setItem(LS_KEY, JSON.stringify({
+    clientes:Object.fromEntries(S.clientes), pedidos:Object.fromEntries(S.pedidos)}));
+}
+var api = {
+  nuevoId:function(col){ return S.db ? S.db.collection(col).doc().id : idLocal(); },
+  guardar:function(col, id, data){
+    if (S.db) return S.db.doc(col+"/"+id).set(data);
+    S[col].set(id, data); guardarLocal(); pintar(); return Promise.resolve();
+  },
+  cambiar:function(col, id, data){
+    if (S.db) return S.db.doc(col+"/"+id).update(data);
+    S[col].set(id, Object.assign({}, S[col].get(id), data)); guardarLocal(); pintar(); return Promise.resolve();
+  },
+  borrar:function(col, id){
+    if (S.db) return S.db.doc(col+"/"+id).delete();
+    S[col].delete(id); guardarLocal(); pintar(); return Promise.resolve();
+  }
+};
+
+/* fotos: se guardan en la tablet */
+var idb = null;
+function abrirIdb(){
+  return new Promise(function(ok, mal){
+    var r = indexedDB.open("fichero-fotos", 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore("fotos"); };
+    r.onsuccess = function(){ ok(r.result); };
+    r.onerror = function(){ mal(r.error); };
+  });
+}
+function idbOp(modo, fn){
+  return new Promise(function(ok, mal){
+    var tx = idb.transaction("fotos", modo), res = fn(tx.objectStore("fotos"));
+    tx.oncomplete = function(){ ok(res && res.result); };
+    tx.onerror = tx.onabort = function(){ mal(tx.error); };
+  });
+}
+var fotos = {
+  upload: async function(blob){
+    var id = idLocal();
+    await idbOp("readwrite", function(st){ return st.put(blob, id); });
+    FOTOS.set(id, URL.createObjectURL(blob));
+    return {id:id};
+  },
+  delete: async function(id){
+    await idbOp("readwrite", function(st){ return st.delete(id); });
+    var u = FOTOS.get(id); if (u) URL.revokeObjectURL(u);
+    FOTOS.delete(id);
+  }
+};
+async function iniciar(){
+  try {
+    var raw = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (raw) { S.clientes = new Map(Object.entries(raw.clientes||{})); S.pedidos = new Map(Object.entries(raw.pedidos||{})); }
+  } catch(e){}
+  S.modo = "listo";
+  pintar();
+  try {
+    idb = await abrirIdb();
+    S.assets = fotos;
+    await new Promise(function(ok, mal){
+      var tx = idb.transaction("fotos", "readonly"), c = tx.objectStore("fotos").openCursor();
+      c.onsuccess = function(){ var cur = c.result; if (cur){ FOTOS.set(String(cur.key), URL.createObjectURL(cur.value)); cur.continue(); } };
+      tx.oncomplete = ok; tx.onerror = mal;
+    });
+    $("main").replaceChildren();
+    pintar();
+  } catch(e){}
+}
+
+/* ---------- avisos ---------- */
+var toastT;
+function toast(m){ var t = $("toast"); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(function(){ t.textContent = ""; }, 3800); }
+function pintarAviso(){
+  var a = $("aviso"), m = "";
+  if (S.modo === "local") m = "Sin conexión con el guardado en la nube: lo que cargues queda solo en este dispositivo.";
+  else if (S.modo === "error") m = "No se pudieron leer los datos. Cerrá y volvé a abrir la app.";
+  else if (S.modo === "cortado") m = "Se cortó la conexión con los datos. Cerrá y volvé a abrir la app para seguir cargando.";
+  else if (S.clientes.size || S.pedidos.size){
+    var ult = null; try { ult = localStorage.getItem(LS_COPIA); } catch(e){}
+    if (!ult || Date.now() - new Date(ult).getTime() > 15 * 86400000)
+      m = ult ? "Hace más de 15 días que no guardás una copia de seguridad." : "Todavía no guardaste ninguna copia de seguridad. Tocá “Copia de seguridad” para hacer la primera.";
+  }
+  a.textContent = m; a.hidden = !m;
+}
+
+/* ---------- tarjetas ---------- */
+function nombreCliente(id){ var c = S.clientes.get(id); return c ? (txt(c.nombre) || "Sin nombre") : "Cliente eliminado"; }
+
+function tarjetaPedido(id, p, opciones){
+  opciones = opciones || {};
+  var c = S.clientes.get(p.clienteId) || {};
+  var fecha = fechaOk(p.fecha), hora = horaOk(p.hora);
+  var pago = p.pago === "completo" ? ["completo","Pago completo"] : p.pago === "sena" ? ["sena","Seña 50%"] : ["nada","Sin pago"];
+  var chips = [];
+  if (p.topper) chips.push("Topper de cumpleaños");
+  if (p.velita) chips.push("Velita");
+  if (p.tarjeta) chips.push("Tarjeta");
+
+  var dl = h("dl");
+  function dato(k, v){ if (v) dl.append(h("div",{class:"dato"}, h("dt",{text:k}), h("dd",null,v))); }
+  if (txt(p.cumple).trim()) dato("Cumple", txt(p.cumple));
+  if (txt(p.detalle).trim()) dato("Detalle", txt(p.detalle));
+
+  var t = total(p);
+  if (t) dato("Pago", "Total " + plata(t) + (saldo(p) ? " · falta cobrar " + plata(saldo(p)) : " · cobrado"));
+
+  var lugar = [], mapa;
+  if (p.lugar === "evento"){
+    lugar.push("Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : ""));
+    if (txt(p.eventoDireccion).trim()) lugar.push(" · " + txt(p.eventoDireccion).trim());
+    mapa = enlaceMapa(p.eventoUbicacion, p.eventoDireccion);
+  } else {
+    lugar.push("Casa" + (txt(c.direccion).trim() ? ": " + txt(c.direccion).trim() : " del cliente"));
+    mapa = enlaceMapa(c.ubicacion, c.direccion);
+  }
+  if (mapa) lugar.push(" · ", link(mapa, "Ver mapa"));
+  dato("Lugar", lugar);
+
+  if (p.recibeOtro){
+    var r = [txt(p.recibeNombre).trim() || "Otra persona"];
+    if (txt(p.recibeCelular).trim()){
+      r.push(" · " + txt(p.recibeCelular).trim());
+      var w = enlaceWhatsApp(p.recibeCelular); if (w) r.push(" · ", link(w, "WhatsApp"));
+    }
+    dato("Recibe", r);
+  } else dato("Recibe", "El mismo cliente");
+
+  var btnEntrega = h("button",{class:"btn small" + (p.entregado ? " done" : ""),type:"button",
+    text:p.entregado ? "Entregado ✓" : "Marcar entregado",
+    onclick:function(){
+      this.disabled = true;
+      api.cambiar("pedidos", id, {entregado:!p.entregado}).catch(function(){ toast("No se pudo guardar. Probá de nuevo."); pintar(); });
+    }});
+
+  return h("article",{class:"card" + (p.entregado ? " entregado" : "")},
+    h("div",{class:"card-top"},
+      h("span",{class:"hora"}, hora || "Sin hora",
+        opciones.conFecha && fecha ? h("small",{text:mayus(fmtCorto.format(aFecha(fecha)))}) : null),
+      h("span",{class:"estado " + pago[0], text:pago[1]})),
+    opciones.sinCliente ? null : h("button",{class:"quien",type:"button",text:nombreCliente(p.clienteId),
+      onclick:function(){ if (S.clientes.has(p.clienteId)) abrirFicha(p.clienteId); }}),
+    h("p",{class:"texto",text:txt(p.pedido) || "Sin descripción"}),
+    chips.length ? h("div",{class:"chips"}, chips.map(function(x){ return h("span",{class:"chip",text:x}); })) : null,
+    p.tarjeta && txt(p.notaTarjeta).trim() ? h("p",{class:"nota",text:"Tarjeta: “" + txt(p.notaTarjeta).trim() + "”"}) : null,
+    dl,
+    h("div",{class:"card-actions"}, btnEntrega,
+      h("button",{class:"btn small",type:"button",text:"Editar",onclick:function(){ abrirPedido(id, null); }})));
+}
+
+function ordenPedidos(a, b){
+  var ka = (fechaOk(a[1].fecha) || "9999-99-99") + (horaOk(a[1].hora) || "99:99");
+  var kb = (fechaOk(b[1].fecha) || "9999-99-99") + (horaOk(b[1].hora) || "99:99");
+  return ka < kb ? -1 : ka > kb ? 1 : 0;
+}
+
+/* ---------- vista Entregas ---------- */
+function vistaEntregas(){
+  var hoy = iso(new Date()), semana = masDias(6);
+  var todos = Array.from(S.pedidos.entries()).sort(ordenPedidos);
+  var pend = todos.filter(function(e){ return !e[1].entregado; });
+  var nHoy = pend.filter(function(e){ return fechaOk(e[1].fecha) === hoy; }).length;
+  var nSem = pend.filter(function(e){ var f = fechaOk(e[1].fecha); return f && f >= hoy && f <= semana; }).length;
+  var deben = todos.filter(function(e){ return e[1].pago !== "completo"; });
+  var suma = deben.reduce(function(s, e){ return s + saldo(e[1]); }, 0);
+
+  var out = [avisoProxima(pend, hoy), h("section",{class:"tiles","aria-label":"Resumen"},
+    h("div",{class:"tile"}, h("b",{text:nHoy}), h("span",{text:"para entregar hoy"})),
+    h("div",{class:"tile"}, h("b",{text:nSem}), h("span",{text:"en los próximos 7 días"})),
+    h("div",{class:"tile cobro"}, h("b",{text:suma ? plata(suma) : deben.length}),
+      h("span",{text:suma ? "falta cobrar · " + deben.length + (deben.length === 1 ? " pedido" : " pedidos") : "pedidos sin pago completo"})))];
+
+  var seg = h("div",{class:"seg",role:"radiogroup","aria-label":"Qué pedidos mostrar"});
+  [["pendientes","Pendientes"],["entregados","Entregados"],["todos","Todos"]].forEach(function(o){
+    seg.append(h("label",{class:"pill"},
+      h("input",{type:"radio",name:"filtro",id:"filtro-"+o[0],value:o[0],checked:S.filtro === o[0],
+        onchange:function(){ S.filtro = o[0]; pintar(); }}),
+      h("span",{text:o[1]})));
+  });
+  out.push(h("div",{class:"bar"}, seg));
+
+  var lista = S.filtro === "pendientes" ? pend : S.filtro === "entregados" ? todos.filter(function(e){ return e[1].entregado; }).reverse() : todos;
+  if (!lista.length){
+    out.push(h("div",{class:"vacio"},
+      h("p",{text:S.modo === "cargando" ? "Cargando pedidos…" : S.filtro === "entregados" ? "Todavía no hay pedidos entregados." : "No hay pedidos pendientes."}),
+      S.modo === "cargando" ? null : h("button",{class:"btn primary",type:"button",text:"+ Nuevo pedido",onclick:function(){ abrirPedido(null, null); }})));
+    return out;
+  }
+
+  var grupos = [], porClave = {};
+  lista.forEach(function(e){
+    var f = fechaOk(e[1].fecha);
+    var atrasado = S.filtro === "pendientes" && f && f < hoy;
+    var clave = atrasado ? "atrasados" : (f || "sin");
+    if (!porClave[clave]){ porClave[clave] = {clave:clave, titulo:atrasado ? "Atrasados" : etiquetaDia(f), atrasado:atrasado, items:[]}; grupos.push(porClave[clave]); }
+    porClave[clave].items.push(e);
+  });
+  grupos.forEach(function(g){
+    out.push(h("section",{class:"dia" + (g.atrasado ? " atrasado" : "")},
+      h("div",{class:"dia-head"}, h("h2",{text:g.titulo}),
+        h("small",{text:g.items.length + (g.items.length === 1 ? " pedido" : " pedidos")})),
+      h("div",{class:"grid"}, g.items.map(function(e){ return tarjetaPedido(e[0], e[1], {conFecha:g.atrasado}); }))));
+  });
+  return out;
+}
+
+/* ---------- aviso de próxima entrega ---------- */
+function avisoProxima(pend, hoy){
+  var prox = pend.filter(function(e){ var f = fechaOk(e[1].fecha); return f && f >= hoy; })[0];
+  if (!prox) return h("section",{class:"proxima libre","aria-label":"Próxima entrega"},
+    h("span",{text:S.modo === "cargando" ? "Cargando…" : "No hay entregas programadas."}));
+  var id = prox[0], p = prox[1], f = fechaOk(p.fecha);
+  var dias = Math.round((aFecha(f) - aFecha(hoy)) / 86400000);
+  var cuando = dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : mayus(fmtCorto.format(aFecha(f))) + " · en " + dias + " días";
+  if (horaOk(p.hora)) cuando += " · " + horaOk(p.hora) + " h";
+  var lugar = p.lugar === "evento" ? "Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : "") : "Casa del cliente";
+  return h("section",{class:"proxima","aria-label":"Próxima entrega"},
+    h("div",{class:"lado"},
+      h("span",{class:"rot",text:"Próxima entrega"}),
+      h("span",{class:"cuando",text:cuando}),
+      h("span",{class:"que",text:nombreCliente(p.clienteId) + " · " + (txt(p.pedido).split("\n")[0] || "Sin descripción") + " · " + lugar})),
+    h("button",{class:"btn small",type:"button",text:"Ver pedido",onclick:function(){ abrirPedido(id, null); }}));
+}
+
+/* ---------- vista Calendario ---------- */
+var fmtMes = new Intl.DateTimeFormat("es-AR",{month:"long",year:"numeric"});
+function vistaCalendario(){
+  var ahora = new Date(), hoy = iso(ahora);
+  if (!S.mes) S.mes = {y:ahora.getFullYear(), m:ahora.getMonth()};
+  if (!S.dia) S.dia = hoy;
+  var y = S.mes.y, m = S.mes.m;
+  var porDia = {};
+  Array.from(S.pedidos.entries()).sort(ordenPedidos).forEach(function(e){
+    var f = fechaOk(e[1].fecha); if (f) (porDia[f] = porDia[f] || []).push(e);
+  });
+  function mover(n){ var d = new Date(y, m + n, 1); S.mes = {y:d.getFullYear(), m:d.getMonth()}; pintar(); }
+
+  var nav = h("div",{class:"cal-nav"},
+    h("h2",{text:mayus(fmtMes.format(new Date(y, m, 1)))}),
+    h("button",{class:"btn small",type:"button",text:"‹ Mes anterior",onclick:function(){ mover(-1); }}),
+    h("button",{class:"btn small",type:"button",text:"Hoy",onclick:function(){ S.mes = {y:ahora.getFullYear(), m:ahora.getMonth()}; S.dia = hoy; pintar(); }}),
+    h("button",{class:"btn small",type:"button",text:"Mes siguiente ›",onclick:function(){ mover(1); }}));
+
+  var cal = h("div",{class:"cal"});
+  ["lun","mar","mié","jue","vie","sáb","dom"].forEach(function(d){ cal.append(h("div",{class:"cal-sem",text:d})); });
+  var hueco = (new Date(y, m, 1).getDay() + 6) % 7, dias = new Date(y, m + 1, 0).getDate(), i;
+  for (i = 0; i < hueco; i++) cal.append(h("div"));
+  for (i = 1; i <= dias; i++) (function(n){
+    var f = y + "-" + pad(m + 1) + "-" + pad(n), items = porDia[f] || [];
+    var b = h("button",{type:"button",
+      class:"cal-dia" + (f === hoy ? " hoy" : "") + (f === S.dia ? " sel" : "") + (f < hoy ? " pasado" : ""),
+      "aria-pressed":f === S.dia ? "true" : "false",
+      "aria-label":fmtDia.format(aFecha(f)) + (items.length ? ", " + items.length + (items.length === 1 ? " pedido" : " pedidos") : ""),
+      onclick:function(){ S.dia = f; pintar(); }},
+      h("span",{class:"num",text:n}));
+    items.slice(0, 2).forEach(function(e){
+      b.append(h("span",{class:"cal-item" + (e[1].entregado ? " hecho" : ""),
+        text:(horaOk(e[1].hora) ? horaOk(e[1].hora) + " " : "") + nombreCliente(e[1].clienteId)}));
+    });
+    if (items.length > 2) b.append(h("span",{class:"cal-mas",text:"+" + (items.length - 2) + " más"}));
+    if (items.length) b.append(h("span",{class:"cal-cuenta",text:items.length}));
+    cal.append(b);
+  })(i);
+
+  var delDia = porDia[S.dia] || [];
+  var detalle = h("section",{class:"dia"},
+    h("div",{class:"dia-head"}, h("h2",{text:etiquetaDia(S.dia)}),
+      h("small",{text:delDia.length ? delDia.length + (delDia.length === 1 ? " pedido" : " pedidos") : "sin entregas"})),
+    delDia.length ? h("div",{class:"grid"}, delDia.map(function(e){ return tarjetaPedido(e[0], e[1]); })) : null,
+    h("div",null, h("button",{class:"btn",type:"button",text:"+ Pedido para este día",onclick:function(){ abrirPedido(null, null, S.dia); }})));
+  return [nav, cal, detalle];
+}
+
+/* ---------- vista Clientes ---------- */
+function vistaClientes(){
+  var out = [];
+  var buscar = h("input",{type:"search",id:"buscar",class:"search",placeholder:"Buscar por nombre, celular o dirección","aria-label":"Buscar cliente",value:S.q});
+  buscar.addEventListener("input", function(){ S.q = buscar.value; pintarListaClientes(); });
+  out.push(h("div",{class:"bar"}, buscar));
+  out.push(h("div",{id:"lista-clientes",class:"grid"}));
+  return out;
+}
+function pintarListaClientes(){
+  var cont = $("lista-clientes"); if (!cont) return;
+  var q = norm(S.q).trim(), hoy = iso(new Date());
+  var lista = Array.from(S.clientes.entries())
+    .filter(function(e){ return !q || norm(e[1].nombre + " " + e[1].celular + " " + e[1].direccion).indexOf(q) !== -1; })
+    .sort(function(a, b){ return txt(a[1].nombre).localeCompare(txt(b[1].nombre), "es"); });
+  cont.replaceChildren();
+  if (!lista.length){
+    cont.className = "";
+    cont.append(h("div",{class:"vacio"},
+      h("p",{text:S.modo === "cargando" ? "Cargando clientes…" : q ? "No hay clientes que coincidan con la búsqueda." : "Todavía no cargaste clientes."}),
+      S.modo === "cargando" || q ? null : h("button",{class:"btn primary",type:"button",text:"+ Cliente",onclick:function(){ abrirCliente(null); }})));
+    return;
+  }
+  cont.className = "grid";
+  lista.forEach(function(e){
+    var id = e[0], c = e[1];
+    var suyos = Array.from(S.pedidos.entries()).filter(function(p){ return p[1].clienteId === id; }).sort(ordenPedidos);
+    var prox = suyos.filter(function(p){ return !p[1].entregado && fechaOk(p[1].fecha) >= hoy; })[0];
+    var linea = suyos.length + (suyos.length === 1 ? " pedido" : " pedidos");
+    if (prox) linea += " · próxima entrega: " + etiquetaDia(fechaOk(prox[1].fecha)).toLowerCase();
+    var foto = fotoUrl(c.fotoId);
+    var ini = h("span",{class:"inicial","aria-hidden":"true"});
+    if (foto) ini.append(h("img",{src:foto,alt:"",loading:"lazy"})); else ini.textContent = (txt(c.nombre).trim().charAt(0) || "?").toUpperCase();
+    cont.append(h("button",{class:"card cliente",type:"button",onclick:function(){ abrirFicha(id); }}, ini,
+      h("span",{class:"info"},
+        h("b",{text:txt(c.nombre) || "Sin nombre"}),
+        txt(c.celular).trim() ? h("span",{text:txt(c.celular)}) : null,
+        h("span",{text:linea}))));
+  });
+}
+
+/* ---------- pintar ---------- */
+function vista(){ return location.hash === "#clientes" ? "clientes" : location.hash === "#calendario" ? "calendario" : "entregas"; }
+function pintar(){
+  var v = vista();
+  ["entregas","calendario","clientes"].forEach(function(n){
+    if (v === n) $("tab-" + n).setAttribute("aria-current","page"); else $("tab-" + n).removeAttribute("aria-current");
+  });
+  pintarAviso();
+  var main = $("main");
+  var teniaFoco = document.activeElement && document.activeElement.id === "buscar";
+  if (v === "clientes" && $("lista-clientes")) { pintarListaClientes(); }
+  else {
+    main.replaceChildren();
+    var partes = v === "clientes" ? vistaClientes() : v === "calendario" ? vistaCalendario() : vistaEntregas();
+    main.className = ""; main.style.cssText = "display:flex;flex-direction:column;gap:18px";
+    partes.forEach(function(x){ main.append(x); });
+    if (v === "clientes") { pintarListaClientes(); if (teniaFoco) $("buscar").focus(); }
+  }
+  if ($("dlg-ficha").open) pintarFicha();
+}
+window.addEventListener("hashchange", function(){ $("main").replaceChildren(); pintar(); });
+
+/* ---------- ficha del cliente ---------- */
+function abrirFicha(id){ S.fichaId = id; pintarFicha(); if (!$("dlg-ficha").open) $("dlg-ficha").showModal(); }
+function pintarFicha(){
+  var id = S.fichaId, c = S.clientes.get(id), body = $("ficha-body");
+  if (!c){ $("dlg-ficha").close(); return; }
+  $("df-titulo").textContent = txt(c.nombre) || "Sin nombre";
+  var datos = h("dl",{class:"ficha-datos"});
+  function dato(k, v){ datos.append(h("div",{class:"dato"}, h("dt",{text:k}), h("dd",null,v))); }
+  var cel = txt(c.celular).trim(), w = enlaceWhatsApp(cel);
+  dato("Celular", cel ? [cel, w ? " · " : null, w ? link(w, "WhatsApp") : null] : "Sin cargar");
+  var dir = txt(c.direccion).trim(), mapa = enlaceMapa(c.ubicacion, dir);
+  dato("Casa", dir || mapa ? [dir || "Ubicación guardada", mapa ? " · " : null, mapa ? link(mapa, "Ver mapa") : null] : "Sin cargar");
+  if (txt(c.notas).trim()) dato("Notas", txt(c.notas));
+  var foto = fotoUrl(c.fotoId);
+  var suyos = Array.from(S.pedidos.entries()).filter(function(p){ return p[1].clienteId === id; }).sort(ordenPedidos).reverse();
+  body.replaceChildren(datos,
+    foto ? h("img",{class:"foto-casa",src:foto,alt:"Foto de la casa de " + (txt(c.nombre) || "el cliente")}) : h("p",{class:"aviso",text:"Sin foto de la casa. Se agrega desde “Editar datos”."}),
+    h("h3",{text:"Pedidos y eventos (" + suyos.length + ")"}),
+    suyos.length ? h("div",{class:"lista-pedidos"}, suyos.map(function(e){ return tarjetaPedido(e[0], e[1], {conFecha:true, sinCliente:true}); }))
+                 : h("p",{text:"Este cliente todavía no tiene pedidos."}));
+}
+$("f-editar").addEventListener("click", function(){ abrirCliente(S.fichaId); });
+$("f-pedido").addEventListener("click", function(){ abrirPedido(null, S.fichaId); });
+
+/* ---------- eliminar con doble toque ---------- */
+function armar(btn, textoBase, accion, textoArmado){
+  var t;
+  btn.addEventListener("click", function(){
+    if (btn.dataset.armado === "1"){ clearTimeout(t); btn.dataset.armado = ""; btn.textContent = textoBase; accion(); return; }
+    btn.dataset.armado = "1"; btn.textContent = textoArmado || "Tocá otra vez para eliminar";
+    t = setTimeout(function(){ btn.dataset.armado = ""; btn.textContent = textoBase; }, 4000);
+  });
+}
+function desarmar(btn, textoBase){ btn.dataset.armado = ""; btn.textContent = textoBase; }
+
+/* ---------- formulario de cliente ---------- */
+var FC = { id:null, blob:null, quitar:false, url:null };
+function abrirCliente(id){
+  var c = id ? (S.clientes.get(id) || {}) : {};
+  FC = { id:id, blob:null, quitar:false, url:null };
+  $("dc-titulo").textContent = id ? "Editar cliente" : "Nuevo cliente";
+  $("c-nombre").value = txt(c.nombre); $("c-celular").value = txt(c.celular);
+  $("c-direccion").value = txt(c.direccion); $("c-link").value = txt(c.ubicacion); $("c-notas").value = txt(c.notas);
+  $("c-foto").value = "";
+  var puede = !!S.assets;
+  $("c-foto-wrap").hidden = !puede; $("c-foto-no").hidden = puede;
+  var f = fotoUrl(c.fotoId);
+  $("c-foto-prev").hidden = !f; if (f) $("c-foto-prev").src = f;
+  $("c-foto-quitar").hidden = !f;
+  $("c-eliminar").hidden = !id; desarmar($("c-eliminar"), "Eliminar cliente");
+  $("c-guardar").disabled = false;
+  $("dlg-cliente").showModal();
+}
+function achicar(file){
+  return new Promise(function(ok, mal){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){
+      var max = 1200, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      var cv = document.createElement("canvas");
+      cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(u);
+      cv.toBlob(function(b){ b ? ok(b) : mal(new Error("sin imagen")); }, "image/jpeg", 0.78);
+    };
+    im.onerror = function(){ URL.revokeObjectURL(u); mal(new Error("no es una imagen")); };
+    im.src = u;
+  });
+}
+$("c-foto").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  achicar(f).then(function(b){
+    FC.blob = b; FC.quitar = false;
+    if (FC.url) URL.revokeObjectURL(FC.url);
+    FC.url = URL.createObjectURL(b);
+    $("c-foto-prev").src = FC.url; $("c-foto-prev").hidden = false; $("c-foto-quitar").hidden = false;
+  }).catch(function(){ toast("No se pudo leer esa foto. Probá con otra."); });
+});
+$("c-foto-quitar").addEventListener("click", function(){
+  FC.blob = null; FC.quitar = true; $("c-foto").value = "";
+  $("c-foto-prev").hidden = true; this.hidden = true;
+});
+$("form-cliente").addEventListener("submit", async function(ev){
+  ev.preventDefault();
+  var nombre = $("c-nombre").value.trim();
+  if (!nombre){ toast("Falta el nombre del cliente."); $("c-nombre").focus(); return; }
+  var previo = FC.id ? (S.clientes.get(FC.id) || {}) : {};
+  var fotoVieja = txt(previo.fotoId), fotoId = fotoVieja;
+  $("c-guardar").disabled = true;
+  try {
+    if (FC.blob && S.assets){
+      try { fotoId = (await S.assets.upload(FC.blob, {type:"image/jpeg"})).id; }
+      catch(e){ toast("La foto no se pudo subir. Los demás datos sí se guardan."); }
+    } else if (FC.quitar) fotoId = "";
+    var id = FC.id || api.nuevoId("clientes");
+    await api.guardar("clientes", id, {
+      nombre:nombre, celular:$("c-celular").value.trim(), direccion:$("c-direccion").value.trim(),
+      ubicacion:$("c-link").value.trim(), notas:$("c-notas").value.trim(), fotoId:fotoId,
+      creado:previo.creado || new Date().toISOString() });
+    if (fotoVieja && fotoVieja !== fotoId && S.assets) S.assets.delete(fotoVieja).catch(function(){});
+    $("dlg-cliente").close();
+    toast("Cliente guardado.");
+    if (!FC.id) abrirFicha(id);
+  } catch(e){
+    toast("No se pudo guardar. Revisá la conexión y probá de nuevo.");
+    $("c-guardar").disabled = false;
+  }
+});
+armar($("c-eliminar"), "Eliminar cliente", async function(){
+  var id = FC.id; if (!id) return;
+  var c = S.clientes.get(id) || {};
+  try {
+    var suyos = Array.from(S.pedidos.entries()).filter(function(p){ return p[1].clienteId === id; });
+    for (var i = 0; i < suyos.length; i++) await api.borrar("pedidos", suyos[i][0]);
+    await api.borrar("clientes", id);
+    if (txt(c.fotoId) && S.assets) S.assets.delete(c.fotoId).catch(function(){});
+    $("dlg-cliente").close(); if ($("dlg-ficha").open) $("dlg-ficha").close();
+    toast("Cliente eliminado, junto con sus pedidos.");
+  } catch(e){ toast("No se pudo eliminar. Probá de nuevo."); }
+});
+
+/* ---------- formulario de pedido ---------- */
+var FP = { id:null };
+function radio(nombre){ var r = document.querySelector('input[name="' + nombre + '"]:checked'); return r ? r.value : ""; }
+function ponerRadio(nombre, valor){ document.querySelectorAll('input[name="' + nombre + '"]').forEach(function(r){ r.checked = r.value === valor; }); }
+function sincronizar(){
+  $("p-nuevo").hidden = $("p-cliente").value !== "";
+  $("p-nota-wrap").hidden = !$("p-tarjeta").checked;
+  $("p-evento").hidden = radio("p-lugar") !== "evento";
+  $("p-recibe-datos").hidden = radio("p-recibe") !== "otro";
+  var t = Number($("p-total").value), pago = radio("p-pago"), info = "";
+  if (isFinite(t) && t > 0){
+    if (pago === "completo") info = "Cobrado: " + plata(t) + ". No queda saldo.";
+    else if (pago === "sena") info = "Seña cobrada: " + plata(t/2) + ". Falta cobrar " + plata(t/2) + ".";
+    else info = "La seña del 50% es " + plata(t/2) + ". Falta cobrar " + plata(t) + ".";
+  }
+  $("p-pago-info").textContent = info;
+}
+$("form-pedido").addEventListener("input", sincronizar);
+$("form-pedido").addEventListener("change", sincronizar);
+
+function abrirPedido(id, clienteId, fechaInicial){
+  var p = id ? (S.pedidos.get(id) || {}) : {};
+  FP = { id:id };
+  $("dp-titulo").textContent = id ? "Editar pedido" : "Nuevo pedido";
+  var sel = $("p-cliente"); sel.replaceChildren(h("option",{value:"",text:"＋ Cliente nuevo"}));
+  Array.from(S.clientes.entries()).sort(function(a, b){ return txt(a[1].nombre).localeCompare(txt(b[1].nombre), "es"); })
+    .forEach(function(e){ sel.append(h("option",{value:e[0],text:(txt(e[1].nombre) || "Sin nombre") + (txt(e[1].celular).trim() ? " · " + txt(e[1].celular).trim() : "")})); });
+  var elegido = id ? p.clienteId : clienteId;
+  sel.value = elegido && S.clientes.has(elegido) ? elegido : "";
+  $("p-n-nombre").value = ""; $("p-n-celular").value = ""; $("p-n-direccion").value = "";
+  $("p-pedido").value = txt(p.pedido);
+  $("p-topper").checked = !!p.topper; $("p-velita").checked = !!p.velita; $("p-tarjeta").checked = !!p.tarjeta;
+  $("p-nota").value = txt(p.notaTarjeta); $("p-cumple").value = txt(p.cumple); $("p-detalle").value = txt(p.detalle);
+  $("p-total").value = total(p) || "";
+  ponerRadio("p-pago", p.pago === "completo" || p.pago === "sena" ? p.pago : "nada");
+  $("p-fecha").value = fechaOk(p.fecha) || (id ? "" : fechaOk(fechaInicial)); $("p-hora").value = horaOk(p.hora);
+  ponerRadio("p-lugar", p.lugar === "evento" ? "evento" : "casa");
+  $("p-ev-nombre").value = txt(p.eventoNombre); $("p-ev-direccion").value = txt(p.eventoDireccion); $("p-ev-link").value = txt(p.eventoUbicacion);
+  ponerRadio("p-recibe", p.recibeOtro ? "otro" : "mismo");
+  $("p-r-nombre").value = txt(p.recibeNombre); $("p-r-celular").value = txt(p.recibeCelular);
+  $("p-eliminar").hidden = !id; desarmar($("p-eliminar"), "Eliminar pedido");
+  $("p-guardar").disabled = false;
+  sincronizar();
+  $("dlg-pedido").showModal();
+  $("dlg-pedido").querySelector(".sheet-body").scrollTop = 0;
+}
+$("form-pedido").addEventListener("submit", async function(ev){
+  ev.preventDefault();
+  var clienteId = $("p-cliente").value, nuevo = !clienteId;
+  if (nuevo && !$("p-n-nombre").value.trim()){ toast("Falta el nombre del cliente."); $("p-n-nombre").focus(); return; }
+  if (!$("p-pedido").value.trim()){ toast("Falta escribir qué pidió."); $("p-pedido").focus(); return; }
+  var previo = FP.id ? (S.pedidos.get(FP.id) || {}) : {};
+  var t = Number($("p-total").value), evento = radio("p-lugar") === "evento", otro = radio("p-recibe") === "otro", tarjeta = $("p-tarjeta").checked;
+  $("p-guardar").disabled = true;
+  try {
+    if (nuevo){
+      clienteId = api.nuevoId("clientes");
+      await api.guardar("clientes", clienteId, { nombre:$("p-n-nombre").value.trim(), celular:$("p-n-celular").value.trim(),
+        direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"", creado:new Date().toISOString() });
+    }
+    var id = FP.id || api.nuevoId("pedidos");
+    await api.guardar("pedidos", id, {
+      clienteId:clienteId, pedido:$("p-pedido").value.trim(),
+      topper:$("p-topper").checked, velita:$("p-velita").checked, tarjeta:tarjeta,
+      notaTarjeta:tarjeta ? $("p-nota").value.trim() : "", cumple:$("p-cumple").value.trim(), detalle:$("p-detalle").value.trim(),
+      total:isFinite(t) && t > 0 ? t : 0, pago:radio("p-pago") || "nada",
+      fecha:fechaOk($("p-fecha").value), hora:horaOk($("p-hora").value),
+      lugar:evento ? "evento" : "casa",
+      eventoNombre:evento ? $("p-ev-nombre").value.trim() : "", eventoDireccion:evento ? $("p-ev-direccion").value.trim() : "",
+      eventoUbicacion:evento ? $("p-ev-link").value.trim() : "",
+      recibeOtro:otro, recibeNombre:otro ? $("p-r-nombre").value.trim() : "", recibeCelular:otro ? $("p-r-celular").value.trim() : "",
+      entregado:!!previo.entregado, creado:previo.creado || new Date().toISOString() });
+    $("dlg-pedido").close();
+    toast("Pedido guardado.");
+  } catch(e){
+    toast("No se pudo guardar. Revisá la conexión y probá de nuevo.");
+    $("p-guardar").disabled = false;
+  }
+});
+armar($("p-eliminar"), "Eliminar pedido", function(){
+  if (!FP.id) return;
+  api.borrar("pedidos", FP.id).then(function(){ $("dlg-pedido").close(); toast("Pedido eliminado."); })
+    .catch(function(){ toast("No se pudo eliminar. Probá de nuevo."); });
+});
+
+/* ---------- botones generales ---------- */
+document.querySelectorAll("[data-cerrar]").forEach(function(b){ b.addEventListener("click", function(){ b.closest("dialog").close(); }); });
+$("btn-nuevo-pedido").addEventListener("click", function(){ abrirPedido(null, null); });
+$("btn-nuevo-cliente").addEventListener("click", function(){ abrirCliente(null); });
+
+/* ---------- copia de seguridad ---------- */
+var fmtFechaLarga = new Intl.DateTimeFormat("es-AR",{day:"numeric",month:"long",year:"numeric"});
+function pintarUltima(){
+  var ult = null; try { ult = localStorage.getItem(LS_COPIA); } catch(e){}
+  $("k-ultima").textContent = ult ? "Última copia guardada: " + fmtFechaLarga.format(new Date(ult)) + "." : "Todavía no guardaste ninguna copia.";
+}
+function blobADataUrl(b){
+  return new Promise(function(ok, mal){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = function(){ mal(r.error); }; r.readAsDataURL(b); });
+}
+function dataUrlABlob(d){
+  var p = String(d).split(","), mime = (p[0].match(/:(.*?);/) || [])[1] || "image/jpeg", bin = atob(p[1]), a = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type:mime});
+}
+async function armarCopia(){
+  var salida = {}, ids = Array.from(S.clientes.values()).map(function(c){ return txt(c.fotoId); }).filter(Boolean);
+  if (idb) for (var i = 0; i < ids.length; i++){
+    var id = ids[i], b = await idbOp("readonly", function(st){ return st.get(id); });
+    if (b) salida[id] = await blobADataUrl(b);
+  }
+  return JSON.stringify({app:"fichero-pedidos", version:1, fecha:new Date().toISOString(),
+    clientes:Object.fromEntries(S.clientes), pedidos:Object.fromEntries(S.pedidos), fotos:salida});
+}
+$("btn-copia").addEventListener("click", function(){
+  pintarUltima(); copiaPend = null; $("k-archivo").value = ""; $("k-resumen").textContent = ""; $("k-restaurar").hidden = true;
+  $("dlg-copia").showModal();
+});
+$("k-guardar").addEventListener("click", async function(){
+  var btn = this; btn.disabled = true;
+  try {
+    var json = await armarCopia(), nombre = "fichero-copia-" + iso(new Date()) + ".json";
+    if (window.Android && window.Android.copiaInicio){
+      window.Android.copiaInicio();
+      var i = 0, paso = 200000;
+      while (i < json.length){
+        var fin = Math.min(json.length, i + paso), c = json.charCodeAt(fin - 1);
+        if (c >= 0xD800 && c <= 0xDBFF && fin < json.length) fin++;
+        window.Android.copiaTrozo(json.slice(i, fin)); i = fin;
+      }
+      window.Android.copiaFin(nombre);
+    } else toast("La copia se guarda desde la app instalada en la tablet.");
+  } catch(e){ toast("No se pudo armar la copia."); }
+  btn.disabled = false;
+});
+window.copiaGuardada = function(ok){
+  if (ok){ try { localStorage.setItem(LS_COPIA, new Date().toISOString()); } catch(e){} toast("Copia guardada."); pintarUltima(); pintar(); }
+  else toast("La copia no se guardó.");
+};
+var copiaPend = null;
+$("k-archivo").addEventListener("change", function(){
+  var f = this.files && this.files[0];
+  copiaPend = null; $("k-restaurar").hidden = true; $("k-resumen").textContent = "";
+  if (!f) return;
+  f.text().then(function(t){
+    var d = JSON.parse(t);
+    if (!d || d.app !== "fichero-pedidos" || !d.clientes || typeof d.clientes !== "object" || !d.pedidos || typeof d.pedidos !== "object") throw new Error("formato");
+    copiaPend = d;
+    var nc = Object.keys(d.clientes).length, np = Object.keys(d.pedidos).length, cuando = new Date(d.fecha);
+    $("k-resumen").textContent = "Copia" + (isNaN(cuando) ? "" : " del " + fmtFechaLarga.format(cuando)) + ": " + nc + (nc === 1 ? " cliente" : " clientes") + " y " + np + (np === 1 ? " pedido" : " pedidos") + ".";
+    desarmar($("k-restaurar"), "Restaurar esta copia"); $("k-restaurar").hidden = false;
+  }).catch(function(){ $("k-resumen").textContent = "Ese archivo no es una copia del Fichero de Pedidos."; });
+});
+armar($("k-restaurar"), "Restaurar esta copia", async function(){
+  var d = copiaPend; if (!d) return;
+  try {
+    if (idb){
+      await idbOp("readwrite", function(st){ return st.clear(); });
+      FOTOS.forEach(function(u){ URL.revokeObjectURL(u); }); FOTOS.clear();
+      var ids = Object.keys(d.fotos || {});
+      for (var i = 0; i < ids.length; i++){
+        var id = ids[i], b = dataUrlABlob(d.fotos[id]);
+        await idbOp("readwrite", function(st){ return st.put(b, id); });
+        FOTOS.set(id, URL.createObjectURL(b));
+      }
+    }
+    S.clientes = new Map(Object.entries(d.clientes)); S.pedidos = new Map(Object.entries(d.pedidos));
+    guardarLocal();
+    $("dlg-copia").close(); $("main").replaceChildren(); pintar();
+    toast("Copia restaurada.");
+  } catch(e){ toast("No se pudo restaurar la copia."); }
+}, "Tocá otra vez: se reemplaza todo");
+
+/* ---------- botón atrás de la tablet y cambio de día ---------- */
+window.atras = function(){
+  var orden = ["dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
+  for (var i = 0; i < orden.length; i++) if ($(orden[i]).open){ $(orden[i]).close(); return true; }
+  if (location.hash && location.hash !== "#entregas"){ location.hash = "#entregas"; return true; }
+  return false;
+};
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden && vista() !== "clientes" && !document.querySelector("dialog[open]")){ $("main").replaceChildren(); pintar(); }
+});
+
+iniciar();
+})();
+</script>
+</body>
+</html>

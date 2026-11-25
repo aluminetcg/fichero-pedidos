@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Ficha con pestaña -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,36 h18 l4,5 h18 a4,4 0 0 1 4,4 v27 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-32 a4,4 0 0 1 4,-4 z" />
+    <!-- Renglones -->
+    <path
+        android:fillColor="#B3204F"
+        android:pathData="M38,49 h32 v3.5 h-32 z M38,57 h32 v3.5 h-32 z M38,65 h20 v3.5 h-20 z" />
+</vector>

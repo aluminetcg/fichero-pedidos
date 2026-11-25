@@ -1,0 +1,44 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Compilar
+        run: gradle --no-daemon assembleRelease
+
+      - name: Preparar archivo
+        run: cp app/build/outputs/apk/release/app-release.apk FicheroPedidos.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FicheroPedidos
+          path: FicheroPedidos.apk
+
+      - name: Publicar para descargar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" FicheroPedidos.apk \
+            --title "Fichero de Pedidos 1.0.${{ github.run_number }}" \
+            --notes "Descargá FicheroPedidos.apk en la tablet y abrilo para instalar." \
+            --latest
