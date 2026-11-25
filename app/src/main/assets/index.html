@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <style>
 /* Layout: agenda de entregas por día a la izquierda del pulgar, todo en tarjetas grandes para tocar en tablet. */
 :root{
@@ -133,6 +134,18 @@ dl{margin:0;display:flex;flex-direction:column;gap:6px}
 .cal-cuenta{display:none;align-self:flex-start;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 8px;font-size:13px;font-weight:700}
 @media (max-width:640px){ .cal-dia{min-height:62px;padding:5px} .cal-item,.cal-mas{display:none} .cal-cuenta{display:block} }
 
+.mapa-grande{height:62vh;min-height:360px;border-radius:var(--r);border:1.5px solid var(--line);overflow:hidden;z-index:0}
+.mapa-chico{height:280px;border-radius:14px;border:1.5px solid var(--line);overflow:hidden;z-index:0}
+.pin{position:relative}
+.pin-punto{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#B3204F;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55)}
+.pin-nombre{position:absolute;left:16px;top:-13px;background:#fff;color:#2A1A28;font:700 13px/1.3 var(--body);padding:3px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.popup{display:flex;flex-direction:column;gap:6px;font:400 15px/1.4 var(--body);color:#2A1A28;min-width:200px}
+.popup b{font:700 18px/1.2 var(--display)}
+.popup img{border-radius:10px;width:100%;max-height:150px;object-fit:cover}
+.popup .btn{align-self:flex-start;background:#B3204F;border-color:#B3204F;color:#fff}
+.ayuda{color:var(--muted);font-size:15px}
+.fila-btn{display:flex;flex-wrap:wrap;gap:8px}
+
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
 dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:22px;width:min(740px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:hidden}
@@ -172,6 +185,7 @@ textarea{min-height:92px;resize:vertical}
   <header class="top">
     <h1>Fichero de Pedidos</h1>
     <div class="top-actions">
+      <button class="btn" id="btn-avisos" type="button">Avisos</button>
       <button class="btn" id="btn-copia" type="button">Copia de seguridad</button>
       <button class="btn" id="btn-nuevo-cliente" type="button">+ Cliente</button>
       <button class="btn primary" id="btn-nuevo-pedido" type="button">+ Nuevo pedido</button>
@@ -181,6 +195,7 @@ textarea{min-height:92px;resize:vertical}
   <nav class="tabs" aria-label="Secciones">
     <a href="#entregas" id="tab-entregas">Entregas</a>
     <a href="#calendario" id="tab-calendario">Calendario</a>
+    <a href="#mapa" id="tab-mapa">Mapa</a>
     <a href="#clientes" id="tab-clientes">Clientes</a>
   </nav>
 
@@ -284,6 +299,12 @@ textarea{min-height:92px;resize:vertical}
       </div>
       <div class="campo"><label for="c-direccion">Ubicación de la casa</label><input type="text" id="c-direccion" autocomplete="off"><small>Calle y número, barrio o una referencia para llegar.</small></div>
       <div class="campo"><label for="c-link">Enlace de ubicación</label><input type="url" id="c-link" inputmode="url" autocomplete="off"><small>Opcional. Pegá el enlace de Google Maps o de WhatsApp.</small></div>
+      <div class="campo">
+        <span class="lbl">Marcador en el mapa</span>
+        <div id="c-mapa" class="mapa-chico"></div>
+        <small id="c-mapa-txt">Tocá el mapa en el lugar de la casa. El mapa necesita internet.</small>
+        <button class="btn small" type="button" id="c-mapa-quitar" hidden style="align-self:flex-start">Quitar marcador</button>
+      </div>
       <div class="campo" id="c-foto-wrap">
         <label for="c-foto">Foto de la casa</label>
         <img class="foto-prev" id="c-foto-prev" alt="Foto de la casa" hidden>
@@ -316,6 +337,30 @@ textarea{min-height:92px;resize:vertical}
   </div>
 </dialog>
 
+<!-- Avisos -->
+<dialog id="dlg-avisos" aria-labelledby="da-titulo">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="da-titulo">Avisos de entregas</h2>
+      <button class="btn small" type="button" data-cerrar>Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <p class="aviso" id="a-estado" hidden></p>
+      <fieldset>
+        <legend>Cuándo avisar</legend>
+        <label class="check"><input type="checkbox" id="a-vispera"> El día anterior a las 20:00, con las entregas de mañana</label>
+        <label class="check"><input type="checkbox" id="a-manana"> El mismo día a las 8:00, con las entregas de hoy</label>
+        <label class="check"><input type="checkbox" id="a-hora"> Una hora antes de cada entrega que tenga hora</label>
+      </fieldset>
+      <div class="fila-btn">
+        <button class="btn" type="button" id="a-permiso">Abrir permisos de avisos</button>
+        <button class="btn primary" type="button" id="a-probar">Probar un aviso ahora</button>
+      </div>
+      <p class="ayuda">Los avisos salen solo de los pedidos pendientes que tienen fecha. Si un aviso llega tarde, revisá que la tablet no tenga la app en “ahorro de batería”.</p>
+    </div>
+  </div>
+</dialog>
+
 <!-- Copia de seguridad -->
 <dialog id="dlg-copia" aria-labelledby="dk-titulo">
   <div class="sheet">
@@ -344,6 +389,7 @@ textarea{min-height:92px;resize:vertical}
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="leaflet/leaflet.js"></script>
 <script>
 (function(){
 "use strict";
@@ -371,7 +417,8 @@ function add(e, kid){
 /* ---------- estado ---------- */
 var S = { clientes:new Map(), pedidos:new Map(), modo:"cargando", db:null, assets:null,
           filtro:"pendientes", q:"", fichaId:null, lento:false, mes:null, dia:null };
-var LS_KEY = "fichero-pedidos-v1", LS_COPIA = "fichero-ultima-copia";
+var LS_KEY = "fichero-pedidos-v1", LS_COPIA = "fichero-ultima-copia", LS_AVISOS = "fichero-avisos";
+var ALUMINE = [-39.2369, -70.9197];
 
 /* ---------- fechas y plata ---------- */
 function pad(n){ return String(n).padStart(2,"0"); }
@@ -403,6 +450,17 @@ function enlaceMapa(url, direccion){
   if (direccion) return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(direccion);
   return null;
 }
+function coord(c){
+  if (!c || c.lat == null || c.lat === "" || c.lng == null || c.lng === "") return null;
+  var a = Number(c.lat), b = Number(c.lng);
+  return isFinite(a) && isFinite(b) ? [a, b] : null;
+}
+function enlaceCasa(c){
+  var url = txt(c.ubicacion).trim(), p = coord(c);
+  if (/^https:\/\//i.test(url)) return url;
+  if (p) return "https://www.google.com/maps/dir/?api=1&destination=" + p[0] + "," + p[1];
+  return enlaceMapa("", c.direccion);
+}
 function enlaceWhatsApp(cel){
   var d = txt(cel).replace(/\D/g,"");
   if (d.length < 8) return null;
@@ -418,6 +476,7 @@ function idLocal(){ return "l" + Date.now().toString(36) + Math.random().toStrin
 function guardarLocal(){
   localStorage.setItem(LS_KEY, JSON.stringify({
     clientes:Object.fromEntries(S.clientes), pedidos:Object.fromEntries(S.pedidos)}));
+  programarAvisos();
 }
 var api = {
   nuevoId:function(col){ return S.db ? S.db.collection(col).doc().id : idLocal(); },
@@ -472,6 +531,7 @@ async function iniciar(){
   } catch(e){}
   S.modo = "listo";
   pintar();
+  programarAvisos();
   try {
     idb = await abrirIdb();
     S.assets = fotos;
@@ -529,9 +589,9 @@ function tarjetaPedido(id, p, opciones){
     mapa = enlaceMapa(p.eventoUbicacion, p.eventoDireccion);
   } else {
     lugar.push("Casa" + (txt(c.direccion).trim() ? ": " + txt(c.direccion).trim() : " del cliente"));
-    mapa = enlaceMapa(c.ubicacion, c.direccion);
+    mapa = enlaceCasa(c);
   }
-  if (mapa) lugar.push(" · ", link(mapa, "Ver mapa"));
+  if (mapa) lugar.push(" · ", link(mapa, "Cómo llegar"));
   dato("Lugar", lugar);
 
   if (p.recibeOtro){
@@ -688,6 +748,142 @@ function vistaCalendario(){
   return [nav, cal, detalle];
 }
 
+/* ---------- mapa ---------- */
+function capaCalles(){ return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"}); }
+function pin(nombre){
+  var el = h("div",{class:"pin"}, h("span",{class:"pin-punto"}), nombre ? h("span",{class:"pin-nombre",text:nombre}) : null);
+  return L.divIcon({className:"", html:el, iconSize:[0,0], iconAnchor:[0,0]});
+}
+function popupCliente(id){
+  var c = S.clientes.get(id) || {}, foto = fotoUrl(c.fotoId), hoy = iso(new Date());
+  var prox = Array.from(S.pedidos.entries()).filter(function(p){ return p[1].clienteId === id && !p[1].entregado && fechaOk(p[1].fecha) >= hoy; }).sort(ordenPedidos)[0];
+  var llegar = enlaceCasa(c);
+  return h("div",{class:"popup"},
+    h("b",{text:txt(c.nombre) || "Sin nombre"}),
+    foto ? h("img",{src:foto,alt:"Foto de la casa"}) : null,
+    txt(c.direccion).trim() ? h("span",{text:txt(c.direccion).trim()}) : null,
+    txt(c.celular).trim() ? h("span",{text:txt(c.celular).trim()}) : null,
+    prox ? h("span",{text:"Próxima entrega: " + etiquetaDia(fechaOk(prox[1].fecha)).toLowerCase() + (horaOk(prox[1].hora) ? " " + horaOk(prox[1].hora) : "")}) : null,
+    llegar ? link(llegar, "Cómo llegar") : null,
+    h("button",{class:"btn small",type:"button",text:"Ver ficha",onclick:function(){ abrirFicha(id); }}));
+}
+var MG = null, MGcapa = null, mapaEl = null;
+function vistaMapa(){
+  if (!mapaEl) mapaEl = h("div",{id:"mapa-grande",class:"mapa-grande"});
+  var sin = Array.from(S.clientes.entries()).filter(function(e){ return !coord(e[1]); })
+    .sort(function(a, b){ return txt(a[1].nombre).localeCompare(txt(b[1].nombre), "es"); });
+  var pie;
+  if (!S.clientes.size) pie = h("p",{class:"ayuda",text:"Todavía no cargaste clientes."});
+  else if (!sin.length) pie = h("p",{class:"ayuda",text:"Todos los clientes están marcados en el mapa."});
+  else pie = h("section",{class:"dia"},
+    h("div",{class:"dia-head"}, h("h2",{text:"Sin marcar en el mapa"}), h("small",{text:sin.length + (sin.length === 1 ? " cliente" : " clientes")})),
+    h("div",{class:"fila-btn"}, sin.map(function(e){
+      return h("button",{class:"btn small",type:"button",text:txt(e[1].nombre) || "Sin nombre",onclick:function(){ abrirCliente(e[0]); }}); })));
+  return [h("p",{class:"ayuda",text:"Tocá un marcador para ver al cliente y la foto de su casa. Para marcar una casa, abrí el cliente y tocá el lugar en el mapa. El mapa necesita internet."}), mapaEl, pie];
+}
+function montarMapaGrande(){
+  if (!window.L || !mapaEl || !mapaEl.isConnected) return;
+  var nuevo = !MG;
+  if (nuevo){ MG = L.map(mapaEl); capaCalles().addTo(MG); MGcapa = L.layerGroup().addTo(MG); MG.setView(ALUMINE, 15); }
+  MG.invalidateSize(false);
+  MGcapa.clearLayers();
+  var puntos = [];
+  S.clientes.forEach(function(c, id){
+    var p = coord(c); if (!p) return;
+    puntos.push(p);
+    L.marker(p, {icon:pin(txt(c.nombre) || "Sin nombre")}).addTo(MGcapa)
+      .bindPopup(function(){ return popupCliente(id); }, {minWidth:220, maxWidth:280});
+  });
+  if (nuevo && puntos.length) MG.fitBounds(puntos, {padding:[60,60], maxZoom:17});
+}
+var MC = null, MCm = null;
+function ponerMarcadorChico(p){
+  if (MC && MCm){ MC.removeLayer(MCm); MCm = null; }
+  if (MC && p) MCm = L.marker(p, {icon:pin("")}).addTo(MC);
+  FC.pos = p || null;
+  $("c-mapa-quitar").hidden = !p;
+  $("c-mapa-txt").textContent = p ? "Marcador puesto. Tocá otro lugar para moverlo." : "Tocá el mapa en el lugar de la casa. El mapa necesita internet.";
+}
+function montarMapaChico(p){
+  if (!window.L){ FC.pos = p || null; return; }
+  if (!MC){
+    MC = L.map("c-mapa"); capaCalles().addTo(MC);
+    MC.on("click", function(e){ ponerMarcadorChico([e.latlng.lat, e.latlng.lng]); });
+  }
+  MC.invalidateSize(false);
+  MC.setView(p || ALUMINE, p ? 17 : 15, {animate:false});
+  ponerMarcadorChico(p);
+}
+
+/* ---------- avisos en la tablet ---------- */
+function cfgAvisos(){
+  var d = {vispera:true, manana:true, hora:true};
+  try { Object.assign(d, JSON.parse(localStorage.getItem(LS_AVISOS) || "{}")); } catch(e){}
+  return d;
+}
+function lugarCorto(p){
+  var c = S.clientes.get(p.clienteId) || {};
+  return p.lugar === "evento" ? (txt(p.eventoNombre).trim() || txt(p.eventoDireccion).trim() || "Evento") : (txt(c.direccion).trim() || "Casa del cliente");
+}
+function programarAvisos(){
+  if (!(window.Android && window.Android.programarAvisos)) return;
+  try {
+    var cfg = cfgAvisos(), ahora = Date.now(), hoy = iso(new Date()), lista = [], porDia = {};
+    S.pedidos.forEach(function(p, id){
+      if (p.entregado) return;
+      var f = fechaOk(p.fecha); if (!f || f < hoy) return;
+      (porDia[f] = porDia[f] || []).push([id, p]);
+      var hr = horaOk(p.hora);
+      if (cfg.hora && hr){
+        var d = aFecha(f); d.setHours(Number(hr.slice(0,2)), Number(hr.slice(3,5)) - 60, 0, 0);
+        if (d.getTime() > ahora) lista.push({id:"h-" + id, cuando:d.getTime(), titulo:"Entrega en 1 hora · " + hr,
+          texto:nombreCliente(p.clienteId) + " · " + lugarCorto(p)});
+      }
+    });
+    Object.keys(porDia).forEach(function(f){
+      var items = porDia[f].sort(ordenPedidos), n = items.length, cuantas = n === 1 ? "1 entrega" : n + " entregas";
+      var resumen = items.map(function(e){ return (horaOk(e[1].hora) ? horaOk(e[1].hora) + " " : "") + nombreCliente(e[1].clienteId); }).join(" · ");
+      if (cfg.vispera){
+        var v = aFecha(f); v.setDate(v.getDate() - 1); v.setHours(20, 0, 0, 0);
+        if (v.getTime() > ahora) lista.push({id:"v-" + f, cuando:v.getTime(), titulo:"Mañana tenés " + cuantas, texto:resumen});
+      }
+      if (cfg.manana){
+        var m = aFecha(f); m.setHours(8, 0, 0, 0);
+        if (m.getTime() > ahora) lista.push({id:"m-" + f, cuando:m.getTime(), titulo:"Hoy tenés " + cuantas, texto:resumen});
+      }
+    });
+    lista.sort(function(a, b){ return a.cuando - b.cuando; });
+    window.Android.programarAvisos(JSON.stringify(lista.slice(0, 60)));
+  } catch(e){}
+}
+function pintarEstadoAvisos(){
+  var e = $("a-estado"), m = "";
+  if (!(window.Android && window.Android.avisosPermitidos)) m = "Los avisos funcionan en la app instalada en la tablet.";
+  else if (!window.Android.avisosPermitidos()) m = "La tablet tiene bloqueados los avisos de esta app. Tocá “Abrir permisos de avisos” y activalos.";
+  e.textContent = m; e.hidden = !m;
+}
+window.avisosCambio = function(){ if ($("dlg-avisos").open) pintarEstadoAvisos(); };
+$("btn-avisos").addEventListener("click", function(){
+  var c = cfgAvisos();
+  $("a-vispera").checked = !!c.vispera; $("a-manana").checked = !!c.manana; $("a-hora").checked = !!c.hora;
+  pintarEstadoAvisos();
+  $("dlg-avisos").showModal();
+});
+["a-vispera","a-manana","a-hora"].forEach(function(id){
+  $(id).addEventListener("change", function(){
+    try { localStorage.setItem(LS_AVISOS, JSON.stringify({vispera:$("a-vispera").checked, manana:$("a-manana").checked, hora:$("a-hora").checked})); } catch(e){}
+    programarAvisos();
+  });
+});
+$("a-permiso").addEventListener("click", function(){
+  if (window.Android && window.Android.abrirPermisoAvisos) window.Android.abrirPermisoAvisos();
+  else toast("Los avisos funcionan en la app instalada en la tablet.");
+});
+$("a-probar").addEventListener("click", function(){
+  if (window.Android && window.Android.probarAviso){ window.Android.probarAviso(); toast("Aviso de prueba enviado. Mirá arriba, en la barra de la tablet."); }
+  else toast("Los avisos funcionan en la app instalada en la tablet.");
+});
+
 /* ---------- vista Clientes ---------- */
 function vistaClientes(){
   var out = [];
@@ -730,10 +926,10 @@ function pintarListaClientes(){
 }
 
 /* ---------- pintar ---------- */
-function vista(){ return location.hash === "#clientes" ? "clientes" : location.hash === "#calendario" ? "calendario" : "entregas"; }
+function vista(){ var v = location.hash.slice(1); return v === "clientes" || v === "calendario" || v === "mapa" ? v : "entregas"; }
 function pintar(){
   var v = vista();
-  ["entregas","calendario","clientes"].forEach(function(n){
+  ["entregas","calendario","mapa","clientes"].forEach(function(n){
     if (v === n) $("tab-" + n).setAttribute("aria-current","page"); else $("tab-" + n).removeAttribute("aria-current");
   });
   pintarAviso();
@@ -742,10 +938,11 @@ function pintar(){
   if (v === "clientes" && $("lista-clientes")) { pintarListaClientes(); }
   else {
     main.replaceChildren();
-    var partes = v === "clientes" ? vistaClientes() : v === "calendario" ? vistaCalendario() : vistaEntregas();
+    var partes = v === "clientes" ? vistaClientes() : v === "calendario" ? vistaCalendario() : v === "mapa" ? vistaMapa() : vistaEntregas();
     main.className = ""; main.style.cssText = "display:flex;flex-direction:column;gap:18px";
     partes.forEach(function(x){ main.append(x); });
     if (v === "clientes") { pintarListaClientes(); if (teniaFoco) $("buscar").focus(); }
+    if (v === "mapa") montarMapaGrande();
   }
   if ($("dlg-ficha").open) pintarFicha();
 }
@@ -761,8 +958,8 @@ function pintarFicha(){
   function dato(k, v){ datos.append(h("div",{class:"dato"}, h("dt",{text:k}), h("dd",null,v))); }
   var cel = txt(c.celular).trim(), w = enlaceWhatsApp(cel);
   dato("Celular", cel ? [cel, w ? " · " : null, w ? link(w, "WhatsApp") : null] : "Sin cargar");
-  var dir = txt(c.direccion).trim(), mapa = enlaceMapa(c.ubicacion, dir);
-  dato("Casa", dir || mapa ? [dir || "Ubicación guardada", mapa ? " · " : null, mapa ? link(mapa, "Ver mapa") : null] : "Sin cargar");
+  var dir = txt(c.direccion).trim(), mapa = enlaceCasa(c);
+  dato("Casa", dir || mapa ? [dir || "Marcada en el mapa", mapa ? " · " : null, mapa ? link(mapa, "Cómo llegar") : null] : "Sin cargar");
   if (txt(c.notas).trim()) dato("Notas", txt(c.notas));
   var foto = fotoUrl(c.fotoId);
   var suyos = Array.from(S.pedidos.entries()).filter(function(p){ return p[1].clienteId === id; }).sort(ordenPedidos).reverse();
@@ -787,10 +984,10 @@ function armar(btn, textoBase, accion, textoArmado){
 function desarmar(btn, textoBase){ btn.dataset.armado = ""; btn.textContent = textoBase; }
 
 /* ---------- formulario de cliente ---------- */
-var FC = { id:null, blob:null, quitar:false, url:null };
+var FC = { id:null, blob:null, quitar:false, url:null, pos:null };
 function abrirCliente(id){
   var c = id ? (S.clientes.get(id) || {}) : {};
-  FC = { id:id, blob:null, quitar:false, url:null };
+  FC = { id:id, blob:null, quitar:false, url:null, pos:null };
   $("dc-titulo").textContent = id ? "Editar cliente" : "Nuevo cliente";
   $("c-nombre").value = txt(c.nombre); $("c-celular").value = txt(c.celular);
   $("c-direccion").value = txt(c.direccion); $("c-link").value = txt(c.ubicacion); $("c-notas").value = txt(c.notas);
@@ -803,7 +1000,10 @@ function abrirCliente(id){
   $("c-eliminar").hidden = !id; desarmar($("c-eliminar"), "Eliminar cliente");
   $("c-guardar").disabled = false;
   $("dlg-cliente").showModal();
+  $("dlg-cliente").querySelector(".sheet-body").scrollTop = 0;
+  montarMapaChico(coord(c));
 }
+$("c-mapa-quitar").addEventListener("click", function(){ ponerMarcadorChico(null); });
 function achicar(file){
   return new Promise(function(ok, mal){
     var u = URL.createObjectURL(file), im = new Image();
@@ -848,6 +1048,7 @@ $("form-cliente").addEventListener("submit", async function(ev){
     await api.guardar("clientes", id, {
       nombre:nombre, celular:$("c-celular").value.trim(), direccion:$("c-direccion").value.trim(),
       ubicacion:$("c-link").value.trim(), notas:$("c-notas").value.trim(), fotoId:fotoId,
+      lat:FC.pos ? FC.pos[0] : null, lng:FC.pos ? FC.pos[1] : null,
       creado:previo.creado || new Date().toISOString() });
     if (fotoVieja && fotoVieja !== fotoId && S.assets) S.assets.delete(fotoVieja).catch(function(){});
     $("dlg-cliente").close();
@@ -929,7 +1130,7 @@ $("form-pedido").addEventListener("submit", async function(ev){
     if (nuevo){
       clienteId = api.nuevoId("clientes");
       await api.guardar("clientes", clienteId, { nombre:$("p-n-nombre").value.trim(), celular:$("p-n-celular").value.trim(),
-        direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"", creado:new Date().toISOString() });
+        direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"", lat:null, lng:null, creado:new Date().toISOString() });
     }
     var id = FP.id || api.nuevoId("pedidos");
     await api.guardar("pedidos", id, {
@@ -1045,12 +1246,13 @@ armar($("k-restaurar"), "Restaurar esta copia", async function(){
 
 /* ---------- botón atrás de la tablet y cambio de día ---------- */
 window.atras = function(){
-  var orden = ["dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
+  var orden = ["dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
   for (var i = 0; i < orden.length; i++) if ($(orden[i]).open){ $(orden[i]).close(); return true; }
   if (location.hash && location.hash !== "#entregas"){ location.hash = "#entregas"; return true; }
   return false;
 };
 document.addEventListener("visibilitychange", function(){
+  if (!document.hidden) programarAvisos();
   if (!document.hidden && vista() !== "clientes" && !document.querySelector("dialog[open]")){ $("main").replaceChildren(); pintar(); }
 });
 

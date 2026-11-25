@@ -4,10 +4,12 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -35,6 +37,7 @@ public class MainActivity extends Activity {
     private static final String INICIO = "https://" + HOST + "/index.html";
     private static final int PEDIR_ARCHIVO = 1;
     private static final int PEDIR_GUARDAR = 2;
+    private static final int PEDIR_AVISOS = 3;
 
     private WebView web;
     private ValueCallback<Uri[]> esperaArchivo;
@@ -136,6 +139,27 @@ public class MainActivity extends Activity {
 
         if (estado == null) web.loadUrl(INICIO);
         else web.restoreState(estado);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, PEDIR_AVISOS);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int pedido, String[] permisos, int[] resultados) {
+        super.onRequestPermissionsResult(pedido, permisos, resultados);
+        if (pedido == PEDIR_AVISOS) avisarCambio();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        avisarCambio();
+    }
+
+    private void avisarCambio() {
+        if (web != null) web.evaluateJavascript("window.avisosCambio && window.avisosCambio()", null);
     }
 
     private static String tipo(String ruta) {
@@ -144,6 +168,7 @@ public class MainActivity extends Activity {
         if (ruta.endsWith(".css")) return "text/css";
         if (ruta.endsWith(".json")) return "application/json";
         if (ruta.endsWith(".png")) return "image/png";
+        if (ruta.endsWith(".jpg")) return "image/jpeg";
         if (ruta.endsWith(".svg")) return "image/svg+xml";
         if (ruta.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
@@ -269,6 +294,38 @@ public class MainActivity extends Activity {
                         startActivityForResult(guardar, PEDIR_GUARDAR);
                     } catch (ActivityNotFoundException e) {
                         web.evaluateJavascript("window.copiaGuardada && window.copiaGuardada(false)", null);
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void programarAvisos(String json) {
+            Avisos.guardar(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public boolean avisosPermitidos() {
+            return Avisos.permitidos(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void probarAviso() {
+            Avisos.mostrar(getApplicationContext(), "prueba", "Aviso de prueba",
+                    "Así te va a avisar el Fichero de Pedidos antes de cada entrega.");
+        }
+
+        @JavascriptInterface
+        public void abrirPermisoAvisos() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent ajustes = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    ajustes.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    try {
+                        startActivity(ajustes);
+                    } catch (ActivityNotFoundException e) {
+                        // La tablet no tiene esa pantalla de ajustes.
                     }
                 }
             });
