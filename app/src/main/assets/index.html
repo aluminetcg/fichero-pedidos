@@ -490,6 +490,7 @@ textarea{min-height:92px;resize:vertical}
       </div>
       <div id="n-dentro" hidden style="display:flex;flex-direction:column;gap:14px">
         <p class="pago-info" id="n-cuenta"></p>
+        <p class="aviso" id="n-estado"></p>
         <p class="ayuda">Todo lo que cargues se guarda en la nube y aparece en los demás dispositivos donde entres con esta cuenta. Sin internet la app sigue andando y sube los cambios cuando vuelve la conexión.</p>
         <button class="btn danger" type="button" id="n-salir" style="align-self:flex-start">Cerrar sesión en este dispositivo</button>
       </div>
@@ -757,7 +758,7 @@ var FB_CFG = {
   messagingSenderId: "429668417245",
   appId: "1:429668417245:web:466e50d0bdc21ad6dea534"
 };
-var NUBE = { auth:null, fs:null, base:null, user:null, bajas:[] };
+var NUBE = { auth:null, fs:null, base:null, user:null, bajas:[], estado:{}, fallo:"" };
 function limpio(o){ return JSON.parse(JSON.stringify(o || {})); }
 function conTiempo(promesa, ms){
   return Promise.race([promesa, new Promise(function(_, mal){ setTimeout(function(){ mal(new Error("tiempo")); }, ms); })]);
@@ -774,6 +775,8 @@ function iniciarNube(){
     firebase.initializeApp(FB_CFG);
     NUBE.auth = firebase.auth(); NUBE.fs = firebase.firestore();
   } catch(e){ NUBE.auth = null; if (S.modo === "cargando") volverLocal(); pintarNube(); return; }
+  // Dentro de la app de Android la conexión en vivo de Firestore puede quedar colgada: se usa el modo de consultas largas.
+  try { NUBE.fs.settings({experimentalForceLongPolling:true, experimentalAutoDetectLongPolling:false, merge:true}); } catch(e){ NUBE.fallo = "ajustes: " + (e && e.message); }
   try { NUBE.fs.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e){}
   NUBE.auth.onAuthStateChanged(function(u){ if (u) entrarNube(u); else salirNube(); });
   setTimeout(function(){ if (S.modo === "cargando" && !NUBE.user) volverLocal(); }, 12000);
@@ -797,7 +800,10 @@ var fotosNube = {
   }
 };
 function adaptadorNube(){
-  function suelto(p){ p.catch(function(){ toast("Un cambio no se pudo guardar en la nube. Revisá la conexión."); }); return Promise.resolve(); }
+  function suelto(p){
+    p.catch(function(e){ NUBE.fallo = "escritura: " + (e && (e.code || e.message)); pintarNube(); toast("Un cambio no se pudo guardar en la nube."); });
+    return Promise.resolve();
+  }
   function ref(ruta){ var p = ruta.split("/"); return NUBE.base.collection(p[0]).doc(p[1]); }
   return {
     doc:function(ruta){
@@ -846,7 +852,7 @@ async function entrarNube(u){
   try { localStorage.setItem(LS_NUBE, u.uid); } catch(e){}
   pintarNube();
   try { await subirLocal(); }
-  catch(e){ toast("No se pudo subir lo de este dispositivo. Se vuelve a intentar la próxima vez que abras la app."); }
+  catch(e){ NUBE.fallo = "subida inicial: " + (e && (e.code || e.message)); toast("No se pudo subir lo de este dispositivo. Se vuelve a intentar la próxima vez que abras la app."); }
   if (!NUBE.user || NUBE.user.uid !== u.uid) return;
   FOTOS.forEach(function(v){ if (String(v).indexOf("blob:") === 0) URL.revokeObjectURL(v); });
   FOTOS.clear();
@@ -855,12 +861,16 @@ async function entrarNube(u){
   S.db = adaptadorNube(); S.assets = fotosNube;
   var llegaron = {};
   COLS.forEach(function(col){
-    NUBE.bajas.push(NUBE.base.collection(col).onSnapshot(function(snap){
+    NUBE.bajas.push(NUBE.base.collection(col).onSnapshot({includeMetadataChanges:true}, function(snap){
+      NUBE.estado[col] = {cache:snap.metadata.fromCache, pend:snap.metadata.hasPendingWrites};
+      pintarNube();
+      if (llegaron[col] && !snap.docChanges().length) return;
       var m = new Map(); snap.forEach(function(d){ m.set(d.id, d.data()); });
       S[col] = m; llegaron[col] = true;
       if (COLS.every(function(c){ return llegaron[c]; })){ S.modo = "listo"; programarAvisos(); }
       pintar();
-    }, function(){ toast("No se pudieron leer los datos de la nube. Revisá que las reglas de Firestore estén publicadas."); S.modo = "listo"; pintar(); }));
+    }, function(e){ NUBE.fallo = "lectura de " + col + ": " + (e && (e.code || e.message)); pintarNube();
+      toast("No se pudieron leer los datos de la nube."); S.modo = "listo"; pintar(); }));
   });
   NUBE.bajas.push(NUBE.base.collection("fotos").onSnapshot(function(snap){
     snap.docChanges().forEach(function(ch){
@@ -875,13 +885,18 @@ async function entrarNube(u){
 function salirNube(){
   var estaba = !!NUBE.user || S.modo === "cargando";
   NUBE.bajas.forEach(function(f){ try { f(); } catch(e){} });
-  NUBE.bajas = []; NUBE.user = null; NUBE.base = null;
+  NUBE.bajas = []; NUBE.user = null; NUBE.base = null; NUBE.estado = {};
   try { localStorage.removeItem(LS_NUBE); } catch(e){}
   if (estaba) volverLocal(); else pintarNube();
 }
 function pintarNube(){
   var dentro = !!NUBE.user;
-  $("btn-nube-txt").textContent = dentro ? "Nube activada" : "Activar nube";
+  var cols = Object.keys(NUBE.estado), falta = cols.length < COLS.length,
+      cache = cols.some(function(c){ return NUBE.estado[c].cache; }), pend = cols.some(function(c){ return NUBE.estado[c].pend; });
+  var est = !dentro ? "" : falta ? "Conectando con la nube…" : pend ? "Hay cambios de este dispositivo que todavía no subieron a la nube." :
+    cache ? "Sin respuesta de la nube: se ven los datos guardados en este dispositivo." : "Todo al día con la nube.";
+  $("btn-nube-txt").textContent = !dentro ? "Activar nube" : falta ? "Nube: conectando" : pend ? "Nube: subiendo" : cache ? "Nube: sin conexión" : "Nube al día";
+  $("n-estado").textContent = est + (NUBE.fallo ? " Último error: " + NUBE.fallo + "." : "");
   $("n-fuera").hidden = dentro; $("n-dentro").hidden = !dentro;
   $("n-fuera").style.display = dentro ? "none" : "flex"; $("n-dentro").style.display = dentro ? "flex" : "none";
   if (dentro) $("n-cuenta").textContent = "Nube activada con la cuenta " + (NUBE.user.email || "") + ".";
