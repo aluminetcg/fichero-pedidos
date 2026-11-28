@@ -1117,31 +1117,36 @@ function vistaAnotador(){
         guardarVenta().then(function(r){ if (r) toast("Venta anotada: " + plata(r.total) + "."); }).catch(function(){ toast("No se pudo guardar la venta."); });
       }}, ico("check"), "Guardar venta"),
       h("button",{class:"btn",type:"button",disabled:vacia,onclick:function(){
-        guardarVenta().then(function(r){
-          if (!r) return;
-          abrirPedido(null, null);
-          $("p-pedido").value = r.texto; $("p-total").value = r.total; sincronizar();
-          toast("Venta anotada. Completá los datos de la entrega.");
-        }).catch(function(){ toast("No se pudo guardar la venta."); });
-      }}, ico("truck"), "Guardar y agendar entrega"),
+        var r = armarOrden(); if (!r) return;
+        abrirPedido(null, null);
+        FP.items = r.items;
+        $("p-pedido").value = r.texto; $("p-total").value = r.total; sincronizar();
+        toast("Completá el cliente y la entrega, y guardá el pedido.");
+      }}, ico("truck"), "Agendar con entrega"),
       h("button",{class:"btn",type:"button",disabled:vacia,onclick:function(){ S.orden = new Map(); S.ordenNota = ""; pintar(); }}, ico("x"), "Vaciar")));
 
   return [h("div",{class:"anot"}, grilla, orden), ventasDelMes()];
 }
-function guardarVenta(){
+function armarOrden(){
   var items = [], total = 0;
   S.orden.forEach(function(cant, id){
     var p = S.productos.get(id); if (!p) return;
     items.push({productoId:id, nombre:txt(p.nombre) || "Sin nombre", precio:precioDe(p), cant:cant});
     total += cant * precioDe(p);
   });
-  if (!items.length) return Promise.resolve(null);
-  var d = new Date(), nota = txt(S.ordenNota).trim();
+  if (!items.length) return null;
+  var nota = txt(S.ordenNota).trim();
+  return {items:items, total:total, nota:nota,
+    texto:items.map(function(i){ return i.cant + " × " + i.nombre; }).join("\n") + (nota ? "\n" + nota : "")};
+}
+function guardarVenta(){
+  var r = armarOrden();
+  if (!r) return Promise.resolve(null);
+  var d = new Date();
   return api.guardar("ventas", api.nuevoId("ventas"), {fecha:iso(d), hora:pad(d.getHours()) + ":" + pad(d.getMinutes()),
-    items:items, total:total, nota:nota, creado:d.toISOString()}).then(function(){
-      var texto = items.map(function(i){ return i.cant + " × " + i.nombre; }).join("\n") + (nota ? "\n" + nota : "");
+    items:r.items, total:r.total, nota:r.nota, creado:d.toISOString()}).then(function(){
       S.orden = new Map(); S.ordenNota = ""; pintar();
-      return {texto:texto, total:total};
+      return r;
     });
 }
 function ventasDelMes(){
@@ -1149,12 +1154,24 @@ function ventasDelMes(){
   if (!S.mesVentas) S.mesVentas = {y:ahora.getFullYear(), m:ahora.getMonth()};
   var y = S.mesVentas.y, m = S.mesVentas.m, clave = y + "-" + pad(m + 1);
   function mover(n){ var d = new Date(y, m + n, 1); S.mesVentas = {y:d.getFullYear(), m:d.getMonth()}; pintar(); }
-  var delMes = Array.from(S.ventas.entries()).filter(function(e){ return txt(e[1].fecha).slice(0, 7) === clave; })
-    .sort(function(a, b){ return txt(b[1].creado) < txt(a[1].creado) ? -1 : 1; });
+  var delMes = [];
+  S.ventas.forEach(function(v, id){
+    if (txt(v.fecha).slice(0, 7) !== clave) return;
+    delMes.push({tipo:"venta", id:id, fecha:fechaOk(v.fecha), hora:horaOk(v.hora), total:Number(v.total) || 0,
+      items:Array.isArray(v.items) ? v.items : [], nota:txt(v.nota).trim(), quien:""});
+  });
+  S.pedidos.forEach(function(p, id){
+    var f = fechaOk(p.fecha) || fechaOk(txt(p.creado).slice(0, 10));
+    if (f.slice(0, 7) !== clave) return;
+    delMes.push({tipo:"pedido", id:id, fecha:f, hora:horaOk(p.hora), total:total(p),
+      items:Array.isArray(p.items) ? p.items : [], nota:txt(p.pedido).split("\n")[0], quien:nombreCliente(p.clienteId)});
+  });
+  delMes.sort(function(a, b){ var ka = a.fecha + (a.hora || "00:00"), kb = b.fecha + (b.hora || "00:00"); return ka < kb ? 1 : ka > kb ? -1 : 0; });
   var plataTotal = 0, unidades = 0, porProd = {};
   delMes.forEach(function(e){
-    plataTotal += Number(e[1].total) || 0;
-    (Array.isArray(e[1].items) ? e[1].items : []).forEach(function(i){
+    plataTotal += e.total;
+    var its = e.items.length ? e.items : [{nombre:"Pedidos sin productos del anotador", precio:e.total, cant:1}];
+    its.forEach(function(i){
       var c = Number(i.cant) || 0, k = txt(i.nombre) || "Sin nombre";
       unidades += c;
       porProd[k] = porProd[k] || {u:0, t:0};
@@ -1167,10 +1184,10 @@ function ventasDelMes(){
       h("button",{class:"btn small",type:"button",text:"‹ Mes anterior",onclick:function(){ mover(-1); }}),
       h("button",{class:"btn small",type:"button",text:"Mes siguiente ›",onclick:function(){ mover(1); }})),
     h("div",{class:"tiles"},
-      h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("cart")), h("b",{text:delMes.length}), h("span",{text:delMes.length === 1 ? "venta anotada" : "ventas anotadas"})),
+      h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("cart")), h("b",{text:delMes.length}), h("span",{text:delMes.length === 1 ? "venta o pedido" : "ventas y pedidos"})),
       h("div",{class:"tile cobro"}, h("span",{class:"tile-ico"}, ico("money")), h("b",{text:plata(plataTotal)}), h("span",{text:"vendido en el mes"})),
       h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("box")), h("b",{text:unidades}), h("span",{text:unidades === 1 ? "producto vendido" : "productos vendidos"}))));
-  if (!delMes.length){ out.append(h("p",{class:"ayuda",text:"No hay ventas anotadas en este mes."})); return out; }
+  if (!delMes.length){ out.append(h("p",{class:"ayuda",text:"No hay ventas ni pedidos en este mes."})); return out; }
 
   var orden = Object.keys(porProd).sort(function(a, b){ return porProd[b].u - porProd[a].u; }).slice(0, 10), tope = porProd[orden[0]].u || 1;
   var rank = h("div",{class:"rank"});
@@ -1180,16 +1197,23 @@ function ventasDelMes(){
   });
   out.append(h("div",{class:"card"}, h("h3",{text:"Lo más vendido"}), rank));
 
-  var lista = h("div",{class:"card"}, h("h3",{text:"Ventas del mes"}));
+  var lista = h("div",{class:"card"}, h("h3",{text:"Detalle del mes"}));
   delMes.forEach(function(e){
-    var v = e[1], f = fechaOk(v.fecha), borrar = h("button",{class:"btn small danger",type:"button",text:"Borrar"});
-    armar(borrar, "Borrar", function(){ api.borrar("ventas", e[0]).then(function(){ toast("Venta borrada."); }).catch(function(){ toast("No se pudo borrar."); }); }, "¿Borrar?");
-    var que = (Array.isArray(v.items) ? v.items : []).map(function(i){ return (Number(i.cant) || 0) + " × " + txt(i.nombre); }).join(", ");
+    var accion;
+    if (e.tipo === "venta"){
+      accion = h("button",{class:"btn small danger",type:"button",text:"Borrar"});
+      armar(accion, "Borrar", function(){ api.borrar("ventas", e.id).then(function(){ toast("Venta borrada."); }).catch(function(){ toast("No se pudo borrar."); }); }, "¿Borrar?");
+    } else {
+      accion = h("button",{class:"btn small",type:"button",onclick:function(){ abrirPedido(e.id, null); }}, ico("edit"), "Pedido");
+    }
+    var que = e.items.length ? e.items.map(function(i){ return (Number(i.cant) || 0) + " × " + txt(i.nombre); }).join(", ") : e.nota;
+    if (e.tipo === "venta" && e.items.length && e.nota) que += " — " + e.nota;
+    if (e.quien) que = e.quien + ": " + que;
     lista.append(h("div",{class:"venta"},
-      h("span",{class:"cuando",text:(f ? mayus(fmtCorto.format(aFecha(f))) : "") + (horaOk(v.hora) ? " " + horaOk(v.hora) : "")}),
-      h("span",{class:"que",text:que + (txt(v.nota).trim() ? " — " + txt(v.nota).trim() : "")}),
-      h("span",{class:"cuanto",text:plata(Number(v.total) || 0)}),
-      borrar));
+      h("span",{class:"cuando",text:(e.fecha ? mayus(fmtCorto.format(aFecha(e.fecha))) : "") + (e.hora ? " " + e.hora : "")}),
+      h("span",{class:"que",text:que || "Sin detalle"}),
+      h("span",{class:"cuanto",text:e.total ? plata(e.total) : "Sin precio"}),
+      accion));
   });
   out.append(lista);
   return out;
@@ -1532,7 +1556,9 @@ $("form-pedido").addEventListener("submit", async function(ev){
       eventoNombre:evento ? $("p-ev-nombre").value.trim() : "", eventoDireccion:evento ? $("p-ev-direccion").value.trim() : "",
       eventoUbicacion:evento ? $("p-ev-link").value.trim() : "",
       recibeOtro:otro, recibeNombre:otro ? $("p-r-nombre").value.trim() : "", recibeCelular:otro ? $("p-r-celular").value.trim() : "",
+      items:FP.items || (Array.isArray(previo.items) ? previo.items : []),
       entregado:!!previo.entregado, creado:previo.creado || new Date().toISOString() });
+    if (FP.items){ S.orden = new Map(); S.ordenNota = ""; pintar(); }
     $("dlg-pedido").close();
     toast("Pedido guardado.");
   } catch(e){
