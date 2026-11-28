@@ -227,7 +227,7 @@ legend{font-family:var(--display);font-weight:700;font-size:18px;padding:0 8px}
 .campo > label, .campo > .lbl{font-weight:700;font-size:15px}
 .campo small{color:var(--muted);font-size:14px}
 .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-input[type=text],input[type=tel],input[type=url],input[type=number],input[type=date],input[type=time],input[type=search],select,textarea{
+input[type=text],input[type=email],input[type=password],input[type=tel],input[type=url],input[type=number],input[type=date],input[type=time],input[type=search],select,textarea{
   font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;min-height:50px;width:100%;min-width:0}
 textarea{min-height:92px;resize:vertical}
 .check{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px;cursor:pointer}
@@ -254,6 +254,7 @@ textarea{min-height:92px;resize:vertical}
     </div>
     <div class="top-actions">
       <button class="btn small" id="btn-avisos" type="button" data-ico="bell">Avisos</button>
+      <button class="btn small" id="btn-nube" type="button" data-ico="cloud"><span id="btn-nube-txt">Activar nube</span></button>
       <button class="btn small" id="btn-copia" type="button" data-ico="save">Copia de seguridad</button>
       <button class="btn small" id="btn-nuevo-cliente" type="button" data-ico="user">Nuevo cliente</button>
       <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
@@ -470,6 +471,32 @@ textarea{min-height:92px;resize:vertical}
   </div>
 </dialog>
 
+<!-- Nube -->
+<dialog id="dlg-nube" aria-labelledby="dn-titulo">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="dn-titulo">Guardado en la nube</h2>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <div id="n-fuera" style="display:flex;flex-direction:column;gap:14px">
+        <p>Entrá con tu mail y contraseña para que todo se guarde en la nube y se vea igual en la tablet y en el celular. Lo que ya cargaste en este dispositivo se sube solo.</p>
+        <form id="form-nube" novalidate style="display:flex;flex-direction:column;gap:14px">
+          <div class="campo"><label for="n-mail">Mail</label><input type="email" id="n-mail" inputmode="email" autocomplete="username"></div>
+          <div class="campo"><label for="n-clave">Contraseña</label><input type="password" id="n-clave" autocomplete="current-password"></div>
+          <p class="aviso" id="n-error" hidden></p>
+          <button class="btn primary" type="submit" id="n-entrar" data-ico="cloud" style="align-self:flex-start">Entrar</button>
+        </form>
+      </div>
+      <div id="n-dentro" hidden style="display:flex;flex-direction:column;gap:14px">
+        <p class="pago-info" id="n-cuenta"></p>
+        <p class="ayuda">Todo lo que cargues se guarda en la nube y aparece en los demás dispositivos donde entres con esta cuenta. Sin internet la app sigue andando y sube los cambios cuando vuelve la conexión.</p>
+        <button class="btn danger" type="button" id="n-salir" style="align-self:flex-start">Cerrar sesión en este dispositivo</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
 <!-- Copia de seguridad -->
 <dialog id="dlg-copia" aria-labelledby="dk-titulo">
   <div class="sheet">
@@ -499,6 +526,9 @@ textarea{min-height:92px;resize:vertical}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="leaflet/leaflet.js"></script>
+<script src="firebase/firebase-app-compat.js"></script>
+<script src="firebase/firebase-auth-compat.js"></script>
+<script src="firebase/firebase-firestore-compat.js"></script>
 <script>
 (function(){
 "use strict";
@@ -542,6 +572,7 @@ var ICO = {
   nav:"M3 11l19-9-9 19-2-8-8-2z",
   x:"M18 6L6 18M6 6l12 12",
   minus:"M5 12h14",
+  cloud:"M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z",
   cart:"M9 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM20 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6",
   mail:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
   flame:"M12 2c2 3 4 4.5 4 7a4 4 0 0 1-8 0c0-2.5 2-4 4-7zM12 13v9M8 22h8",
@@ -572,6 +603,7 @@ function saludo(){
 /* ---------- estado ---------- */
 var S = { clientes:new Map(), pedidos:new Map(), productos:new Map(), ventas:new Map(), orden:new Map(), ordenNota:"", mesVentas:null, modo:"cargando", db:null, assets:null,
           filtro:"pendientes", q:"", fichaId:null, lento:false, mes:null, dia:null };
+var COLS = ["clientes","pedidos","productos","ventas"], LS_NUBE = "fichero-nube";
 var LS_KEY = "fichero-pedidos-v1", LS_COPIA = "fichero-ultima-copia", LS_AVISOS = "fichero-avisos";
 var ALUMINE = [-39.2369, -70.9197];
 
@@ -683,39 +715,213 @@ var fotos = {
     FOTOS.delete(id);
   }
 };
-async function iniciar(){
+function cargarLocal(){
+  COLS.forEach(function(c){ S[c] = new Map(); });
   try {
     var raw = JSON.parse(localStorage.getItem(LS_KEY) || "null");
-    if (raw) {
-      S.clientes = new Map(Object.entries(raw.clientes||{})); S.pedidos = new Map(Object.entries(raw.pedidos||{}));
-      S.productos = new Map(Object.entries(raw.productos||{})); S.ventas = new Map(Object.entries(raw.ventas||{}));
-    }
+    if (raw) COLS.forEach(function(c){ S[c] = new Map(Object.entries(raw[c] || {})); });
   } catch(e){}
-  S.modo = "listo";
+}
+function cargarFotosLocales(){
+  FOTOS.forEach(function(u){ if (String(u).indexOf("blob:") === 0) URL.revokeObjectURL(u); });
+  FOTOS.clear();
+  if (!idb) return Promise.resolve();
+  return new Promise(function(ok, mal){
+    var tx = idb.transaction("fotos", "readonly"), c = tx.objectStore("fotos").openCursor();
+    c.onsuccess = function(){ var cur = c.result; if (cur){ FOTOS.set(String(cur.key), URL.createObjectURL(cur.value)); cur.continue(); } };
+    tx.oncomplete = ok; tx.onerror = mal;
+  });
+}
+function repintarTodo(){ $("main").replaceChildren(); pintar(); }
+async function iniciar(){
+  var conNube = false;
+  try { conNube = !!localStorage.getItem(LS_NUBE); } catch(e){}
+  if (conNube) S.modo = "cargando";
+  else { cargarLocal(); S.modo = "listo"; }
   pintar();
-  programarAvisos();
+  if (!conNube) programarAvisos();
   try {
     idb = await abrirIdb();
     S.assets = fotos;
-    await new Promise(function(ok, mal){
-      var tx = idb.transaction("fotos", "readonly"), c = tx.objectStore("fotos").openCursor();
-      c.onsuccess = function(){ var cur = c.result; if (cur){ FOTOS.set(String(cur.key), URL.createObjectURL(cur.value)); cur.continue(); } };
-      tx.oncomplete = ok; tx.onerror = mal;
-    });
-    $("main").replaceChildren();
-    pintar();
+    if (!conNube){ await cargarFotosLocales(); repintarTodo(); }
   } catch(e){}
+  iniciarNube();
 }
 
-/* ---------- avisos ---------- */
-var toastT;
-function toast(m){ var t = $("toast"); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(function(){ t.textContent = ""; }, 3800); }
+/* ---------- nube: los datos se guardan en Firebase y se ven igual en todos los dispositivos ---------- */
+var FB_CFG = {
+  apiKey: "AIzaSyD_7whxflp8MIlntKsDyHn12USUeFyLtE8",
+  authDomain: "fichero-pedidos.firebaseapp.com",
+  projectId: "fichero-pedidos",
+  storageBucket: "fichero-pedidos.firebasestorage.app",
+  messagingSenderId: "429668417245",
+  appId: "1:429668417245:web:466e50d0bdc21ad6dea534"
+};
+var NUBE = { auth:null, fs:null, base:null, user:null, bajas:[] };
+function limpio(o){ return JSON.parse(JSON.stringify(o || {})); }
+function conTiempo(promesa, ms){
+  return Promise.race([promesa, new Promise(function(_, mal){ setTimeout(function(){ mal(new Error("tiempo")); }, ms); })]);
+}
+function volverLocal(){
+  S.db = null; S.assets = idb ? fotos : null;
+  cargarLocal(); S.modo = "listo";
+  cargarFotosLocales().then(repintarTodo, function(){});
+  pintar(); programarAvisos(); pintarNube();
+}
+function iniciarNube(){
+  if (!window.firebase){ if (S.modo === "cargando") volverLocal(); pintarNube(); return; }
+  try {
+    firebase.initializeApp(FB_CFG);
+    NUBE.auth = firebase.auth(); NUBE.fs = firebase.firestore();
+  } catch(e){ NUBE.auth = null; if (S.modo === "cargando") volverLocal(); pintarNube(); return; }
+  try { NUBE.fs.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e){}
+  NUBE.auth.onAuthStateChanged(function(u){ if (u) entrarNube(u); else salirNube(); });
+  setTimeout(function(){ if (S.modo === "cargando" && !NUBE.user) volverLocal(); }, 12000);
+}
+async function fotoParaNube(blob){
+  var d = await blobADataUrl(blob), lados = [1000, 800, 600];
+  for (var i = 0; d.length > 900000 && i < lados.length; i++) d = await blobADataUrl(await achicar(blob, lados[i]));
+  if (d.length > 1000000) throw new Error("foto muy grande");
+  return d;
+}
+var fotosNube = {
+  upload: async function(blob){
+    var d = await fotoParaNube(blob), ref = NUBE.base.collection("fotos").doc();
+    ref.set({d:d}).catch(function(){ toast("Una foto no se pudo subir a la nube."); });
+    FOTOS.set(ref.id, d);
+    return {id:ref.id};
+  },
+  delete: async function(id){
+    NUBE.base.collection("fotos").doc(id).delete().catch(function(){});
+    FOTOS.delete(id);
+  }
+};
+function adaptadorNube(){
+  function suelto(p){ p.catch(function(){ toast("Un cambio no se pudo guardar en la nube. Revisá la conexión."); }); return Promise.resolve(); }
+  function ref(ruta){ var p = ruta.split("/"); return NUBE.base.collection(p[0]).doc(p[1]); }
+  return {
+    doc:function(ruta){
+      var r = ref(ruta);
+      return { set:function(d){ return suelto(r.set(limpio(d))); }, update:function(d){ return suelto(r.update(limpio(d))); }, delete:function(){ return suelto(r.delete()); } };
+    },
+    collection:function(col){ return { doc:function(){ return {id:NUBE.base.collection(col).doc().id}; } }; }
+  };
+}
+async function subirLocal(){
+  var raw = null;
+  try { raw = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){}
+  var hay = raw && COLS.some(function(c){ return raw[c] && Object.keys(raw[c]).length; });
+  if (!hay) return;
+  toast("Subiendo a la nube lo que había en este dispositivo…");
+  for (var ci = 0; ci < COLS.length; ci++){
+    var col = COLS[ci], locales = raw[col] || {}, ids = Object.keys(locales);
+    if (!ids.length) continue;
+    var snap = await conTiempo(NUBE.base.collection(col).get({source:"server"}), 30000), ya = {};
+    snap.forEach(function(d){ ya[d.id] = 1; });
+    var faltan = ids.filter(function(id){ return !ya[id]; });
+    for (var i = 0; i < faltan.length; i += 200){
+      var lote = NUBE.fs.batch();
+      faltan.slice(i, i + 200).forEach(function(id){ lote.set(NUBE.base.collection(col).doc(id), limpio(locales[id])); });
+      await conTiempo(lote.commit(), 60000);
+    }
+  }
+  if (idb){
+    var snapF = await conTiempo(NUBE.base.collection("fotos").get({source:"server"}), 60000), yaF = {};
+    snapF.forEach(function(d){ yaF[d.id] = 1; });
+    var llaves = await idbOp("readonly", function(st){ return st.getAllKeys(); });
+    for (var k = 0; k < llaves.length; k++){
+      var llave = String(llaves[k]); if (yaF[llave]) continue;
+      var b = await idbOp("readonly", function(st){ return st.get(llaves[k]); });
+      if (!b) continue;
+      try { await conTiempo(NUBE.base.collection("fotos").doc(llave).set({d:await fotoParaNube(b)}), 60000); } catch(e){ if (e && e.message === "tiempo") throw e; }
+    }
+  }
+  try { localStorage.setItem(LS_KEY + "-subido", localStorage.getItem(LS_KEY)); localStorage.removeItem(LS_KEY); } catch(e){}
+  if (idb) await idbOp("readwrite", function(st){ return st.clear(); });
+  toast("Listo: lo de este dispositivo ya está en la nube.");
+}
+async function entrarNube(u){
+  if (NUBE.user && NUBE.user.uid === u.uid) return;
+  NUBE.user = u; NUBE.base = NUBE.fs.collection("usuarios").doc(u.uid);
+  try { localStorage.setItem(LS_NUBE, u.uid); } catch(e){}
+  pintarNube();
+  try { await subirLocal(); }
+  catch(e){ toast("No se pudo subir lo de este dispositivo. Se vuelve a intentar la próxima vez que abras la app."); }
+  if (!NUBE.user || NUBE.user.uid !== u.uid) return;
+  FOTOS.forEach(function(v){ if (String(v).indexOf("blob:") === 0) URL.revokeObjectURL(v); });
+  FOTOS.clear();
+  COLS.forEach(function(c){ S[c] = new Map(); });
+  S.orden = new Map();
+  S.db = adaptadorNube(); S.assets = fotosNube;
+  var llegaron = {};
+  COLS.forEach(function(col){
+    NUBE.bajas.push(NUBE.base.collection(col).onSnapshot(function(snap){
+      var m = new Map(); snap.forEach(function(d){ m.set(d.id, d.data()); });
+      S[col] = m; llegaron[col] = true;
+      if (COLS.every(function(c){ return llegaron[c]; })){ S.modo = "listo"; programarAvisos(); }
+      pintar();
+    }, function(){ toast("No se pudieron leer los datos de la nube. Revisá que las reglas de Firestore estén publicadas."); S.modo = "listo"; pintar(); }));
+  });
+  NUBE.bajas.push(NUBE.base.collection("fotos").onSnapshot(function(snap){
+    snap.docChanges().forEach(function(ch){
+      if (ch.type === "removed"){ FOTOS.delete(ch.doc.id); return; }
+      var d = ch.doc.data();
+      if (d && typeof d.d === "string" && d.d.indexOf("data:image/") === 0) FOTOS.set(ch.doc.id, d.d);
+    });
+    repintarTodo();
+  }, function(){}));
+  pintarNube();
+}
+function salirNube(){
+  var estaba = !!NUBE.user || S.modo === "cargando";
+  NUBE.bajas.forEach(function(f){ try { f(); } catch(e){} });
+  NUBE.bajas = []; NUBE.user = null; NUBE.base = null;
+  try { localStorage.removeItem(LS_NUBE); } catch(e){}
+  if (estaba) volverLocal(); else pintarNube();
+}
+function pintarNube(){
+  var dentro = !!NUBE.user;
+  $("btn-nube-txt").textContent = dentro ? "Nube activada" : "Activar nube";
+  $("n-fuera").hidden = dentro; $("n-dentro").hidden = !dentro;
+  $("n-fuera").style.display = dentro ? "none" : "flex"; $("n-dentro").style.display = dentro ? "flex" : "none";
+  if (dentro) $("n-cuenta").textContent = "Nube activada con la cuenta " + (NUBE.user.email || "") + ".";
+}
+$("btn-nube").addEventListener("click", function(){
+  pintarNube(); $("n-error").hidden = true; $("n-clave").value = ""; desarmar($("n-salir"), "Cerrar sesión en este dispositivo");
+  $("dlg-nube").showModal();
+});
+$("form-nube").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var err = $("n-error"), mail = $("n-mail").value.trim(), clave = $("n-clave").value;
+  function decir(m){ err.textContent = m; err.hidden = false; }
+  if (!NUBE.auth){ decir("La nube no está disponible en este dispositivo."); return; }
+  if (!mail || !clave){ decir("Poné el mail y la contraseña."); return; }
+  err.hidden = true; $("n-entrar").disabled = true;
+  NUBE.auth.signInWithEmailAndPassword(mail, clave).then(function(){
+    $("n-clave").value = ""; $("dlg-nube").close(); toast("Nube activada.");
+  }).catch(function(e){
+    var c = e && e.code;
+    decir(c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-email" ? "El mail o la contraseña no coinciden."
+      : c === "auth/network-request-failed" ? "No hay internet. Conectate y probá de nuevo."
+      : c === "auth/too-many-requests" ? "Demasiados intentos. Esperá unos minutos y probá de nuevo."
+      : "No se pudo entrar (" + (c || "error") + ").");
+  }).then(function(){ $("n-entrar").disabled = false; });
+});
+armar($("n-salir"), "Cerrar sesión en este dispositivo", function(){
+  if (NUBE.auth) NUBE.auth.signOut().then(function(){ $("dlg-nube").close(); toast("Sesión cerrada. Los datos siguen en la nube."); });
+}, "Tocá otra vez para cerrar sesión");
+window.addEventListener("online", function(){ pintarAviso(); });
+window.addEventListener("offline", function(){ pintarAviso(); });
+
 function pintarAviso(){
   var a = $("aviso"), m = "";
   if (S.modo === "local") m = "Sin conexión con el guardado en la nube: lo que cargues queda solo en este dispositivo.";
   else if (S.modo === "error") m = "No se pudieron leer los datos. Cerrá y volvé a abrir la app.";
   else if (S.modo === "cortado") m = "Se cortó la conexión con los datos. Cerrá y volvé a abrir la app para seguir cargando.";
-  else if (S.clientes.size || S.pedidos.size){
+  else if (S.db){
+    if (navigator.onLine === false) m = "Sin internet: lo que cargues se sube a la nube cuando vuelva la conexión.";
+  }
+  else if (S.modo !== "cargando" && (S.clientes.size || S.pedidos.size)){
     var ult = null; try { ult = localStorage.getItem(LS_COPIA); } catch(e){}
     if (!ult || Date.now() - new Date(ult).getTime() > 15 * 86400000)
       m = ult ? "Hace más de 15 días que no guardás una copia de seguridad." : "Todavía no guardaste ninguna copia de seguridad. Tocá “Copia de seguridad” para hacer la primera.";
@@ -1593,8 +1799,11 @@ function dataUrlABlob(d){
 }
 async function armarCopia(){
   var salida = {}, ids = Array.from(S.clientes.values()).concat(Array.from(S.productos.values())).map(function(c){ return txt(c.fotoId); }).filter(Boolean);
-  if (idb) for (var i = 0; i < ids.length; i++){
-    var id = ids[i], b = await idbOp("readonly", function(st){ return st.get(id); });
+  for (var i = 0; i < ids.length; i++){
+    var id = ids[i];
+    if (S.db){ var u = FOTOS.get(id); if (u && u.indexOf("data:") === 0) salida[id] = u; continue; }
+    if (!idb) continue;
+    var b = await idbOp("readonly", function(st){ return st.get(id); });
     if (b) salida[id] = await blobADataUrl(b);
   }
   return JSON.stringify({app:"fichero-pedidos", version:1, fecha:new Date().toISOString(),
@@ -1643,6 +1852,26 @@ $("k-archivo").addEventListener("change", function(){
 armar($("k-restaurar"), "Restaurar esta copia", async function(){
   var d = copiaPend; if (!d) return;
   try {
+    if (S.db){
+      COLS.forEach(function(col){
+        var nuevo = d[col] || {};
+        Array.from(S[col].keys()).forEach(function(id){ if (!(id in nuevo)) api.borrar(col, id); });
+        Object.keys(nuevo).forEach(function(id){ api.guardar(col, id, nuevo[id]); });
+      });
+      var fn = d.fotos || {};
+      Array.from(FOTOS.keys()).forEach(function(id){ if (!(id in fn)) fotosNube.delete(id); });
+      var idsF = Object.keys(fn);
+      for (var j = 0; j < idsF.length; j++){
+        var dd = String(fn[idsF[j]]);
+        if (dd.length > 900000) dd = await fotoParaNube(dataUrlABlob(dd));
+        NUBE.base.collection("fotos").doc(idsF[j]).set({d:dd}).catch(function(){});
+        FOTOS.set(idsF[j], dd);
+      }
+      S.orden = new Map();
+      $("dlg-copia").close(); repintarTodo();
+      toast("Copia restaurada en la nube.");
+      return;
+    }
     if (idb){
       await idbOp("readwrite", function(st){ return st.clear(); });
       FOTOS.forEach(function(u){ URL.revokeObjectURL(u); }); FOTOS.clear();
@@ -1664,7 +1893,7 @@ armar($("k-restaurar"), "Restaurar esta copia", async function(){
 
 /* ---------- botón atrás de la tablet y cambio de día ---------- */
 window.atras = function(){
-  var orden = ["dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
+  var orden = ["dlg-nube","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
   for (var i = 0; i < orden.length; i++) if ($(orden[i]).open){ $(orden[i]).close(); return true; }
   if (location.hash && location.hash !== "#entregas"){ location.hash = "#entregas"; return true; }
   return false;
