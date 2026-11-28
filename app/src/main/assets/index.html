@@ -928,6 +928,9 @@ armar($("n-salir"), "Cerrar sesión en este dispositivo", function(){
 window.addEventListener("online", function(){ pintarAviso(); });
 window.addEventListener("offline", function(){ pintarAviso(); });
 
+/* ---------- avisos en pantalla ---------- */
+var toastT;
+function toast(m){ var t = $("toast"); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(function(){ t.textContent = ""; }, 3800); }
 function pintarAviso(){
   var a = $("aviso"), m = "";
   if (S.modo === "local") m = "Sin conexión con el guardado en la nube: lo que cargues queda solo en este dispositivo.";
