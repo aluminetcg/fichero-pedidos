@@ -1,9 +1,11 @@
 package ar.fichero.pedidos;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -28,6 +30,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 
@@ -38,6 +42,8 @@ public class MainActivity extends Activity {
     private static final int PEDIR_ARCHIVO = 1;
     private static final int PEDIR_GUARDAR = 2;
     private static final int PEDIR_AVISOS = 3;
+    private static final String DESCARGAS = "https://github.com/aluminetcg/fichero-pedidos/releases/download/";
+    private volatile boolean actualizando;
 
     private WebView web;
     private ValueCallback<Uri[]> esperaArchivo;
@@ -156,6 +162,70 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         avisarCambio();
+    }
+
+    private void decirActualizacion(final String estado, final int dato) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                web.evaluateJavascript("window.actualizacion && window.actualizacion('" + estado + "'," + dato + ")", null);
+            }
+        });
+    }
+
+    /** Baja el APK nuevo desde las versiones publicadas del proyecto y se lo pasa al instalador de Android. */
+    private void bajarEInstalar(String direccion) {
+        File apk = new File(getCacheDir(), "actualizacion.apk");
+        HttpURLConnection con = null;
+        try {
+            con = (HttpURLConnection) new URL(direccion).openConnection();
+            con.setConnectTimeout(20000);
+            con.setReadTimeout(30000);
+            con.setInstanceFollowRedirects(true);
+            if (con.getResponseCode() != 200) throw new IOException("respuesta " + con.getResponseCode());
+            long total = con.getContentLength();
+            try (InputStream in = con.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
+                byte[] buf = new byte[65536];
+                long leido = 0;
+                int n;
+                int ultimo = -1;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    leido += n;
+                    int pct = total > 0 ? (int) (leido * 100 / total) : 0;
+                    if (pct != ultimo) {
+                        ultimo = pct;
+                        decirActualizacion("bajando", pct);
+                    }
+                }
+            }
+            decirActualizacion("instalando", 0);
+
+            PackageInstaller instalador = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params =
+                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getPackageName());
+            int sesionId = instalador.createSession(params);
+            try (PackageInstaller.Session sesion = instalador.openSession(sesionId)) {
+                try (OutputStream out = sesion.openWrite("fichero", 0, apk.length());
+                     InputStream in = new FileInputStream(apk)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    sesion.fsync(out);
+                }
+                Intent aviso = new Intent(this, InstalacionReceiver.class).setAction("ar.fichero.pedidos.INSTALAR");
+                int banderas = PendingIntent.FLAG_UPDATE_CURRENT
+                        | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                sesion.commit(PendingIntent.getBroadcast(this, sesionId, aviso, banderas).getIntentSender());
+            }
+        } catch (Exception e) {
+            decirActualizacion("error", 0);
+        } finally {
+            if (con != null) con.disconnect();
+            apk.delete();
+            actualizando = false;
+        }
     }
 
     private void avisarCambio() {
@@ -297,6 +367,46 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void actualizar(final String direccion) {
+            if (direccion == null || !direccion.startsWith(DESCARGAS) || !direccion.endsWith(".apk")) {
+                decirActualizacion("error", 0);
+                return;
+            }
+            if (!getPackageManager().canRequestPackageInstalls()) {
+                decirActualizacion("permiso", 0);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (ActivityNotFoundException e) {
+                            // La tablet no tiene esa pantalla de ajustes.
+                        }
+                    }
+                });
+                return;
+            }
+            if (actualizando) return;
+            actualizando = true;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    bajarEInstalar(direccion);
+                }
+            }).start();
         }
 
         @JavascriptInterface

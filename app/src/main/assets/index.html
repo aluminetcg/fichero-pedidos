@@ -507,6 +507,7 @@ textarea{min-height:92px;resize:vertical}
       <button class="fila-menu" id="btn-nube" type="button" data-ico="cloud"><span><b>Guardado en la nube</b><small id="btn-nube-txt">Activar nube</small></span></button>
       <button class="fila-menu" id="btn-avisos" type="button" data-ico="bell"><span><b>Avisos de entregas</b><small>Cuándo te avisa la app antes de cada entrega</small></span></button>
       <button class="fila-menu" id="btn-copia" type="button" data-ico="save"><span><b>Copia de seguridad</b><small>Guardar o restaurar todos los datos en un archivo</small></span></button>
+      <button class="fila-menu" id="btn-actualizar" type="button" data-ico="down"><span><b>Actualizar app</b><small id="act-txt">Buscar si hay una versión nueva</small></span></button>
     </div>
   </div>
 </dialog>
@@ -614,6 +615,7 @@ var ICO = {
   x:"M18 6L6 18M6 6l12 12",
   minus:"M5 12h14",
   menu:"M3 12h18M3 6h18M3 18h18",
+  down:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   cloud:"M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z",
   cart:"M9 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM20 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6",
   mail:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
@@ -979,6 +981,7 @@ function pintarAviso(){
   if (S.modo === "local") m = "Sin conexión con el guardado en la nube: lo que cargues queda solo en este dispositivo.";
   else if (S.modo === "error") m = "No se pudieron leer los datos. Cerrá y volvé a abrir la app.";
   else if (S.modo === "cortado") m = "Se cortó la conexión con los datos. Cerrá y volvé a abrir la app para seguir cargando.";
+  else if (ACT.nueva) m = "Hay una versión nueva de la app (" + ACT.nueva.nombre + "). Entrá en “Más” y tocá “Actualizar app”.";
   else if (S.db){
     if (navigator.onLine === false) m = "Sin internet: lo que cargues se sube a la nube cuando vuelva la conexión.";
   }
@@ -1859,7 +1862,7 @@ armar($("p-eliminar"), "Eliminar pedido", function(){
 document.querySelectorAll("[data-cerrar]").forEach(function(b){ b.addEventListener("click", function(){ b.closest("dialog").close(); }); });
 $("btn-nuevo-pedido").addEventListener("click", function(){ abrirPedido(null, null); });
 $("btn-nuevo-cliente").addEventListener("click", function(){ abrirCliente(null); });
-$("btn-mas").addEventListener("click", function(){ pintarNube(); $("dlg-mas").showModal(); });
+$("btn-mas").addEventListener("click", function(){ pintarNube(); if (!ACT.ocupado) decirAct(textoVersion()); $("dlg-mas").showModal(); });
 ["btn-nube","btn-avisos","btn-copia"].forEach(function(id){ $(id).addEventListener("click", function(){ if ($("dlg-mas").open) $("dlg-mas").close(); }); });
 
 /* ---------- copia de seguridad ---------- */
@@ -1970,6 +1973,45 @@ armar($("k-restaurar"), "Restaurar esta copia", async function(){
   } catch(e){ toast("No se pudo restaurar la copia."); }
 }, "Tocá otra vez: se reemplaza todo");
 
+/* ---------- actualizar la app ---------- */
+var ACT = { nueva:null, ocupado:false };
+function versionInstalada(){
+  try { return window.Android && window.Android.version ? String(window.Android.version()) : ""; } catch(e){ return ""; }
+}
+function numero(v){ var m = /(\d+)\.(\d+)\.(\d+)/.exec(String(v)); return m ? Number(m[1]) * 1e6 + Number(m[2]) * 1e3 + Number(m[3]) : 0; }
+function buscarVersion(){
+  return fetch("https://api.github.com/repos/aluminetcg/fichero-pedidos/releases/latest", {headers:{Accept:"application/vnd.github+json"}})
+    .then(function(r){ if (!r.ok) throw new Error("respuesta " + r.status); return r.json(); })
+    .then(function(d){
+      var apk = (d.assets || []).filter(function(a){ return /\.apk$/.test(a.name || ""); })[0];
+      if (!apk) throw new Error("sin apk");
+      return {nombre:String(d.tag_name || "").replace(/^v/, ""), url:String(apk.browser_download_url || "")};
+    });
+}
+function decirAct(t){ $("act-txt").textContent = t; }
+function textoVersion(){ var v = versionInstalada(); return v ? "Tenés la versión " + v + ". Tocá para buscar una nueva." : "Buscar si hay una versión nueva"; }
+window.actualizacion = function(estado, dato){
+  if (estado === "bajando") decirAct("Descargando… " + dato + "%");
+  else if (estado === "instalando") decirAct("Abriendo el instalador. Tocá “Actualizar” cuando Android pregunte.");
+  else if (estado === "permiso"){ ACT.ocupado = false; decirAct("Permití “instalar apps desconocidas” para esta app y volvé a tocar acá."); }
+  else { ACT.ocupado = false; decirAct("No se pudo descargar. Revisá internet y probá de nuevo."); }
+  if (estado === "instalando") setTimeout(function(){ ACT.ocupado = false; }, 4000);
+};
+$("btn-actualizar").addEventListener("click", function(){
+  if (!(window.Android && window.Android.actualizar)){ decirAct("La actualización funciona en la app instalada."); return; }
+  if (ACT.ocupado) return;
+  ACT.ocupado = true; decirAct("Buscando…");
+  buscarVersion().then(function(u){
+    if (numero(u.nombre) <= numero(versionInstalada())){ ACT.ocupado = false; ACT.nueva = null; pintarAviso(); decirAct("Ya tenés la última versión (" + versionInstalada() + ")."); return; }
+    decirAct("Descargando la versión " + u.nombre + "…");
+    window.Android.actualizar(u.url);
+  }).catch(function(){ ACT.ocupado = false; decirAct("No se pudo buscar. Revisá internet y probá de nuevo."); });
+});
+function revisarVersion(){
+  if (!versionInstalada()) return;
+  buscarVersion().then(function(u){ if (numero(u.nombre) > numero(versionInstalada())){ ACT.nueva = u; pintarAviso(); } }).catch(function(){});
+}
+
 /* ---------- botón atrás de la tablet y cambio de día ---------- */
 window.atras = function(){
   var orden = ["dlg-nube","dlg-avisos","dlg-copia","dlg-mas","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
@@ -1983,6 +2025,7 @@ document.addEventListener("visibilitychange", function(){
 });
 
 iniciar();
+setTimeout(revisarVersion, 4000);
 })();
 </script>
 </body>
