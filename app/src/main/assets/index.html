@@ -172,6 +172,7 @@ dl{margin:0;display:flex;flex-direction:column;gap:6px}
 .enlace{display:inline-flex;align-items:center;gap:5px;vertical-align:bottom}
 .proxima .marca{width:46px;height:46px;stroke-width:1.6;opacity:.95}
 .proxima .lado{flex:1 1 240px}
+.dia-head,.cal-nav{scroll-margin-top:150px}
 legend{display:flex;align-items:center;gap:8px}
 legend .ico{color:var(--accent)}
 .sheet-head h2{display:flex;align-items:center;gap:10px}
@@ -192,7 +193,7 @@ legend .ico{color:var(--accent)}
 .prod.nuevo{border-style:dashed;box-shadow:none}
 .prod.nuevo .prod-add{height:100%;min-height:150px;align-items:center;justify-content:center;gap:8px;color:var(--accent);font-weight:700;text-align:center;padding:12px}
 .prod.nuevo .ico{width:34px;height:34px}
-.orden{position:sticky;top:12px;gap:12px}
+.orden{position:sticky;top:150px;gap:12px;scroll-margin-top:150px}
 .linea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .linea .n{font-weight:700;overflow-wrap:anywhere}
 .linea .s{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
@@ -210,6 +211,36 @@ legend .ico{color:var(--accent)}
 .venta .que{overflow-wrap:anywhere}
 .venta .cuanto{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:560px){ .venta{grid-template-columns:minmax(0,1fr) auto} .venta .cuando{grid-column:1 / -1} }
+
+.wrap{padding-top:0;gap:16px}
+.barra{position:sticky;top:0;z-index:6;background:var(--bg);padding:12px 0 10px;display:flex;flex-direction:column;gap:10px;margin:0 -16px;padding-left:16px;padding-right:16px;box-shadow:0 6px 10px -8px rgba(42,26,40,.25)}
+.top{flex-wrap:nowrap}
+h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#btn-mas{position:relative;flex:none}
+.punto{width:11px;height:11px;border-radius:50%;background:var(--ok);display:inline-block}
+.punto.warn{background:var(--warn)} .punto.bad{background:var(--bad)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-self:stretch;border-radius:18px;gap:4px}
+.tabs a{flex-direction:column;justify-content:center;gap:2px;padding:8px 2px;font-size:13px;border-radius:13px;text-align:center;min-width:0}
+.tabs a .ico{width:24px;height:24px}
+@media (min-width:700px){ .tabs a{flex-direction:row;gap:8px;font-size:17px;padding:11px 6px} }
+.fila-menu{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:var(--r);padding:16px;display:flex;align-items:center;gap:16px;text-align:left;cursor:pointer;width:100%}
+.fila-menu .ico{width:30px;height:30px;color:var(--accent)}
+.fila-menu span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fila-menu b{font-family:var(--display);font-size:19px}
+.fila-menu small{color:var(--muted);font-size:15px}
+@media (max-width:560px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .tile{grid-template-columns:1fr;padding:10px}
+  .tile-ico{display:none}
+  .tile b{font-size:22px}
+  .tile span{font-size:13px}
+  .fab{right:14px;bottom:14px;padding:14px 20px;font-size:17px}
+}
+.barra-orden{position:fixed;left:12px;right:12px;bottom:12px;z-index:5;display:none;align-items:center;justify-content:space-between;gap:12px;background:var(--accent);color:var(--accent-ink);border-radius:18px;padding:12px 14px 12px 18px;box-shadow:0 6px 20px rgba(179,32,79,.4)}
+.barra-orden b{font:700 22px var(--display);font-variant-numeric:tabular-nums}
+.barra-orden small{display:block;font-size:14px;font-weight:600;opacity:.9}
+.barra-orden .btn{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
+@media (max-width:820px){ .barra-orden{display:flex} .orden{position:static} }
 
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
@@ -247,27 +278,21 @@ textarea{min-height:92px;resize:vertical}
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div class="titulo">
-      <p class="saludo" id="saludo"></p>
+  <div class="barra">
+    <header class="top">
       <h1>Fichero de Pedidos</h1>
-    </div>
-    <div class="top-actions">
-      <button class="btn small" id="btn-avisos" type="button" data-ico="bell">Avisos</button>
-      <button class="btn small" id="btn-nube" type="button" data-ico="cloud"><span id="btn-nube-txt">Activar nube</span></button>
-      <button class="btn small" id="btn-copia" type="button" data-ico="save">Copia de seguridad</button>
-      <button class="btn small" id="btn-nuevo-cliente" type="button" data-ico="user">Nuevo cliente</button>
-      <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
-    </div>
-  </header>
-
-  <nav class="tabs" aria-label="Secciones">
-    <a href="#entregas" id="tab-entregas" data-ico="truck">Entregas</a>
-    <a href="#anotador" id="tab-anotador" data-ico="cart">Anotador</a>
-    <a href="#calendario" id="tab-calendario" data-ico="calendar">Calendario</a>
-    <a href="#mapa" id="tab-mapa" data-ico="pin">Mapa</a>
-    <a href="#clientes" id="tab-clientes" data-ico="users">Clientes</a>
-  </nav>
+      <button class="btn small" id="btn-mas" type="button" data-ico="menu">Más<span class="punto" id="nube-punto" hidden></span></button>
+    </header>
+    <nav class="tabs" aria-label="Secciones">
+      <a href="#entregas" id="tab-entregas" data-ico="truck">Entregas</a>
+      <a href="#anotador" id="tab-anotador" data-ico="cart">Anotador</a>
+      <a href="#calendario" id="tab-calendario" data-ico="calendar">Calendario</a>
+      <a href="#mapa" id="tab-mapa" data-ico="pin">Mapa</a>
+      <a href="#clientes" id="tab-clientes" data-ico="users">Clientes</a>
+    </nav>
+  </div>
+  <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
+  <button class="btn primary fab" id="btn-nuevo-cliente" type="button" data-ico="plus" hidden>Nuevo cliente</button>
 
   <p class="aviso" id="aviso" hidden></p>
 
@@ -471,6 +496,21 @@ textarea{min-height:92px;resize:vertical}
   </div>
 </dialog>
 
+<!-- Más opciones -->
+<dialog id="dlg-mas" aria-labelledby="dm-titulo">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="dm-titulo">Más opciones</h2>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <button class="fila-menu" id="btn-nube" type="button" data-ico="cloud"><span><b>Guardado en la nube</b><small id="btn-nube-txt">Activar nube</small></span></button>
+      <button class="fila-menu" id="btn-avisos" type="button" data-ico="bell"><span><b>Avisos de entregas</b><small>Cuándo te avisa la app antes de cada entrega</small></span></button>
+      <button class="fila-menu" id="btn-copia" type="button" data-ico="save"><span><b>Copia de seguridad</b><small>Guardar o restaurar todos los datos en un archivo</small></span></button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Nube -->
 <dialog id="dlg-nube" aria-labelledby="dn-titulo">
   <div class="sheet">
@@ -573,6 +613,7 @@ var ICO = {
   nav:"M3 11l19-9-9 19-2-8-8-2z",
   x:"M18 6L6 18M6 6l12 12",
   minus:"M5 12h14",
+  menu:"M3 12h18M3 6h18M3 18h18",
   cloud:"M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z",
   cart:"M9 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM20 22a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6",
   mail:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
@@ -895,7 +936,9 @@ function pintarNube(){
       cache = cols.some(function(c){ return NUBE.estado[c].cache; }), pend = cols.some(function(c){ return NUBE.estado[c].pend; });
   var est = !dentro ? "" : falta ? "Conectando con la nube…" : pend ? "Hay cambios de este dispositivo que todavía no subieron a la nube." :
     cache ? "Sin respuesta de la nube: se ven los datos guardados en este dispositivo." : "Todo al día con la nube.";
-  $("btn-nube-txt").textContent = !dentro ? "Activar nube" : falta ? "Nube: conectando" : pend ? "Nube: subiendo" : cache ? "Nube: sin conexión" : "Nube al día";
+  $("btn-nube-txt").textContent = !dentro ? "Sin activar: los datos quedan solo en este dispositivo" : falta ? "Conectando…" : pend ? "Subiendo cambios…" : cache ? "Sin conexión con la nube" : "Al día · " + (NUBE.user.email || "");
+  $("nube-punto").hidden = !dentro;
+  $("nube-punto").className = "punto" + (!dentro ? "" : falta || pend ? " warn" : cache ? " bad" : "");
   $("n-estado").textContent = est + (NUBE.fallo ? " Último error: " + NUBE.fallo + "." : "");
   $("n-fuera").hidden = dentro; $("n-dentro").hidden = !dentro;
   $("n-fuera").style.display = dentro ? "none" : "flex"; $("n-dentro").style.display = dentro ? "flex" : "none";
@@ -942,7 +985,7 @@ function pintarAviso(){
   else if (S.modo !== "cargando" && (S.clientes.size || S.pedidos.size)){
     var ult = null; try { ult = localStorage.getItem(LS_COPIA); } catch(e){}
     if (!ult || Date.now() - new Date(ult).getTime() > 15 * 86400000)
-      m = ult ? "Hace más de 15 días que no guardás una copia de seguridad." : "Todavía no guardaste ninguna copia de seguridad. Tocá “Copia de seguridad” para hacer la primera.";
+      m = ult ? "Hace más de 15 días que no guardás una copia de seguridad." : "Todavía no guardaste ninguna copia de seguridad. Entrá en “Más” y tocá “Copia de seguridad” para hacer la primera.";
   }
   a.textContent = m; a.hidden = !m;
 }
@@ -1030,7 +1073,7 @@ function vistaEntregas(){
   var deben = todos.filter(function(e){ return e[1].pago !== "completo"; });
   var suma = deben.reduce(function(s, e){ return s + saldo(e[1]); }, 0);
 
-  var out = [avisoProxima(pend, hoy), h("section",{class:"tiles","aria-label":"Resumen"},
+  var out = [h("p",{class:"saludo",text:saludo()}), avisoProxima(pend, hoy), h("section",{class:"tiles","aria-label":"Resumen"},
     h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("truck")), h("b",{text:nHoy}), h("span",{text:"para entregar hoy"})),
     h("div",{class:"tile"}, h("span",{class:"tile-ico"}, ico("calendar")), h("b",{text:nSem}), h("span",{text:"en los próximos 7 días"})),
     h("div",{class:"tile cobro"}, h("span",{class:"tile-ico"}, ico("money")), h("b",{text:suma ? plata(suma) : deben.length}),
@@ -1303,6 +1346,13 @@ function sumar(id, cuanto){
   pintar();
 }
 function vistaAnotador(){
+  var sub = h("div",{class:"seg",role:"radiogroup","aria-label":"Qué ver en el anotador"});
+  [["anotar","Anotar pedido"],["ventas","Ventas del mes"]].forEach(function(o){
+    sub.append(h("label",{class:"pill"},
+      h("input",{type:"radio",name:"anot-sub",id:"anot-" + o[0],value:o[0],checked:(S.anotSub || "anotar") === o[0],
+        onchange:function(){ S.anotSub = o[0]; pintar(); }}),
+      h("span",{text:o[1]})));
+  });
   var prods = Array.from(S.productos.entries()).sort(function(a, b){ return txt(a[1].nombre).localeCompare(txt(b[1].nombre), "es"); });
   var grilla = h("div",{class:"prods"}, prods.map(function(e){
     var id = e[0], p = e[1], foto = fotoUrl(p.fotoId), cant = S.orden.get(id) || 0;
@@ -1349,7 +1399,16 @@ function vistaAnotador(){
       }}, ico("truck"), "Agendar con entrega"),
       h("button",{class:"btn",type:"button",disabled:vacia,onclick:function(){ S.orden = new Map(); S.ordenNota = ""; pintar(); }}, ico("x"), "Vaciar")));
 
-  return [h("div",{class:"anot"}, grilla, orden), ventasDelMes()];
+  var out = [sub];
+  if (S.anotSub === "ventas"){ out.push(ventasDelMes()); return out; }
+  out.push(h("div",{class:"anot"}, grilla, orden));
+  if (!vacia){
+    var unidades = 0; S.orden.forEach(function(c){ unidades += c; });
+    out.push(h("div",{class:"barra-orden"},
+      h("div",null, h("b",{text:plata(total)}), h("small",{text:unidades + (unidades === 1 ? " producto" : " productos")})),
+      h("button",{class:"btn",type:"button",onclick:function(){ orden.scrollIntoView({behavior:"smooth",block:"start"}); }}, ico("check"), "Ver y guardar")));
+  }
+  return out;
 }
 function armarOrden(){
   var items = [], total = 0;
@@ -1555,8 +1614,8 @@ function pintar(){
     if (v === n) $("tab-" + n).setAttribute("aria-current","page"); else $("tab-" + n).removeAttribute("aria-current");
   });
   pintarAviso();
-  $("saludo").textContent = saludo();
-  $("btn-nuevo-pedido").hidden = v === "anotador";
+  $("btn-nuevo-pedido").hidden = v === "anotador" || v === "clientes";
+  $("btn-nuevo-cliente").hidden = v !== "clientes";
   var main = $("main");
   var teniaFoco = document.activeElement && document.activeElement.id === "buscar";
   if (v === "clientes" && $("lista-clientes")) { pintarListaClientes(); }
@@ -1800,6 +1859,8 @@ armar($("p-eliminar"), "Eliminar pedido", function(){
 document.querySelectorAll("[data-cerrar]").forEach(function(b){ b.addEventListener("click", function(){ b.closest("dialog").close(); }); });
 $("btn-nuevo-pedido").addEventListener("click", function(){ abrirPedido(null, null); });
 $("btn-nuevo-cliente").addEventListener("click", function(){ abrirCliente(null); });
+$("btn-mas").addEventListener("click", function(){ pintarNube(); $("dlg-mas").showModal(); });
+["btn-nube","btn-avisos","btn-copia"].forEach(function(id){ $(id).addEventListener("click", function(){ if ($("dlg-mas").open) $("dlg-mas").close(); }); });
 
 /* ---------- copia de seguridad ---------- */
 var fmtFechaLarga = new Intl.DateTimeFormat("es-AR",{day:"numeric",month:"long",year:"numeric"});
@@ -1911,7 +1972,7 @@ armar($("k-restaurar"), "Restaurar esta copia", async function(){
 
 /* ---------- botón atrás de la tablet y cambio de día ---------- */
 window.atras = function(){
-  var orden = ["dlg-nube","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
+  var orden = ["dlg-nube","dlg-avisos","dlg-copia","dlg-mas","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
   for (var i = 0; i < orden.length; i++) if ($(orden[i]).open){ $(orden[i]).close(); return true; }
   if (location.hash && location.hash !== "#entregas"){ location.hash = "#entregas"; return true; }
   return false;
