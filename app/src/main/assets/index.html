@@ -201,7 +201,8 @@ legend .ico{color:var(--accent)}
 .mas-menos button{font:inherit;width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .mas-menos b{min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums}
-.rank{display:grid;grid-template-columns:minmax(90px,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.rank{display:flex;flex-direction:column;gap:10px}
+.rank-fila{display:grid;grid-template-columns:minmax(90px,200px) minmax(0,1fr) auto;gap:4px 12px;align-items:center}
 .rank span{display:block}
 .rank .barra{height:14px;border-radius:7px;background:var(--accent);min-width:4px}
 .rank span:nth-child(3n+1){font-weight:600;overflow-wrap:anywhere}
@@ -213,13 +214,13 @@ legend .ico{color:var(--accent)}
 @media (max-width:560px){ .venta{grid-template-columns:minmax(0,1fr) auto} .venta .cuando{grid-column:1 / -1} }
 
 .wrap{padding-top:0;gap:16px}
-.barra{position:sticky;top:0;z-index:6;background:var(--bg);padding:12px 0 10px;display:flex;flex-direction:column;gap:10px;margin:0 -16px;padding-left:16px;padding-right:16px;box-shadow:0 6px 10px -8px rgba(42,26,40,.25)}
+.barra-top{position:sticky;top:0;z-index:6;background:var(--bg);padding:12px 0 10px;display:flex;flex-direction:column;gap:10px;margin:0 -16px;padding-left:16px;padding-right:16px;box-shadow:0 6px 10px -8px rgba(42,26,40,.25)}
 .top{flex-wrap:nowrap}
 h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #btn-mas{position:relative;flex:none}
 .punto{width:11px;height:11px;border-radius:50%;background:var(--ok);display:inline-block}
 .punto.warn{background:var(--warn)} .punto.bad{background:var(--bad)}
-.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-self:stretch;border-radius:18px;gap:4px}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-self:stretch;border-radius:18px;gap:4px}
 .tabs a{flex-direction:column;justify-content:center;gap:2px;padding:8px 2px;font-size:13px;border-radius:13px;text-align:center;min-width:0}
 .tabs a .ico{width:24px;height:24px}
 @media (min-width:700px){ .tabs a{flex-direction:row;gap:8px;font-size:17px;padding:11px 6px} }
@@ -241,6 +242,38 @@ h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-
 .barra-orden small{display:block;font-size:14px;font-weight:600;opacity:.9}
 .barra-orden .btn{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
 @media (max-width:820px){ .barra-orden{display:flex} .orden{position:static} }
+
+.tile.es-gasto b{color:var(--bad)}
+.tile.es-pos b{color:var(--ok)}
+.tile.es-neg b{color:var(--bad)}
+.meses{display:flex;flex-direction:column;gap:12px}
+.mes{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center}
+.mes.actual .mes-nom{color:var(--ink)}
+.mes-nom{font-weight:700;color:var(--muted);font-size:15px}
+.mes-barras{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mb{display:block;height:10px;border-radius:5px}
+.mb.ing{background:var(--ok)}
+.mb.gas{background:var(--bad)}
+.mes-bal{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:96px}
+.mes-bal.es-pos{color:var(--ok)}
+.mes-bal.es-neg{color:var(--bad)}
+.leyenda{display:flex;gap:18px;color:var(--muted);font-size:14px;font-weight:600}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.leyenda .mb{width:18px}
+.balance-grande{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:var(--r)}
+.balance-grande.es-pos{background:var(--ok-bg);color:var(--ok)}
+.balance-grande.es-neg{background:var(--bad-bg);color:var(--bad)}
+.balance-grande small{font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.balance-grande b{font:700 34px var(--display);font-variant-numeric:tabular-nums}
+.balance-grande span{font-weight:600}
+@media (max-width:460px){ .tabs a{font-size:11.5px;letter-spacing:-.01em} .tabs a .ico{width:22px;height:22px} }
+@media (max-width:560px){
+  .rank-fila{grid-template-columns:minmax(0,1fr) auto}
+  .rank-fila > span:nth-child(2){grid-row:2;grid-column:1 / -1}
+  .cal-nav h2{flex:1 1 100%}
+  .cal-nav .btn{flex:1 1 0}
+  html #toast{bottom:88px}
+}
 
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
@@ -278,7 +311,7 @@ textarea{min-height:92px;resize:vertical}
 </head>
 <body>
 <div class="wrap">
-  <div class="barra">
+  <div class="barra-top">
     <header class="top">
       <h1>Fichero de Pedidos</h1>
       <button class="btn small" id="btn-mas" type="button" data-ico="menu">Más<span class="punto" id="nube-punto" hidden></span></button>
@@ -286,6 +319,7 @@ textarea{min-height:92px;resize:vertical}
     <nav class="tabs" aria-label="Secciones">
       <a href="#entregas" id="tab-entregas" data-ico="truck">Entregas</a>
       <a href="#anotador" id="tab-anotador" data-ico="cart">Anotador</a>
+      <a href="#gastos" id="tab-gastos" data-ico="wallet">Gastos</a>
       <a href="#calendario" id="tab-calendario" data-ico="calendar">Calendario</a>
       <a href="#mapa" id="tab-mapa" data-ico="pin">Mapa</a>
       <a href="#clientes" id="tab-clientes" data-ico="users">Clientes</a>
@@ -293,6 +327,7 @@ textarea{min-height:92px;resize:vertical}
   </div>
   <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
   <button class="btn primary fab" id="btn-nuevo-cliente" type="button" data-ico="plus" hidden>Nuevo cliente</button>
+  <button class="btn primary fab" id="btn-nuevo-gasto" type="button" data-ico="plus" hidden>Nuevo gasto</button>
 
   <p class="aviso" id="aviso" hidden></p>
 
@@ -496,6 +531,38 @@ textarea{min-height:92px;resize:vertical}
   </div>
 </dialog>
 
+<!-- Gasto -->
+<dialog id="dlg-gasto" aria-labelledby="dg-titulo">
+  <form class="sheet" id="form-gasto" novalidate>
+    <div class="sheet-head">
+      <h2 id="dg-titulo">Nuevo gasto</h2>
+      <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
+    </div>
+    <div class="sheet-body">
+      <div class="campo">
+        <label for="g-concepto">Qué compraste</label>
+        <input type="text" id="g-concepto" list="g-conceptos" autocomplete="off" placeholder="Ej.: Harina 25 kg">
+        <datalist id="g-conceptos"></datalist>
+        <small>Si ya lo anotaste antes, aparece en la lista y completa el tipo y el último precio.</small>
+      </div>
+      <div class="dos">
+        <div class="campo"><label for="g-monto">Cuánto pagaste</label><input type="number" id="g-monto" inputmode="numeric" min="0" step="1"></div>
+        <div class="campo"><label for="g-fecha">Fecha</label><input type="date" id="g-fecha"></div>
+      </div>
+      <div class="campo">
+        <span class="lbl">Tipo de gasto</span>
+        <div class="seg" id="g-cats" role="radiogroup" aria-label="Tipo de gasto"></div>
+      </div>
+      <div class="campo"><label for="g-nota">Nota</label><input type="text" id="g-nota" autocomplete="off" placeholder="Opcional: dónde lo compraste, cantidad…"></div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn danger left" type="button" id="g-eliminar">Eliminar gasto</button>
+      <button class="btn" type="button" data-cerrar>Cancelar</button>
+      <button class="btn primary" type="submit" id="g-guardar" data-ico="check">Guardar gasto</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- Más opciones -->
 <dialog id="dlg-mas" aria-labelledby="dm-titulo">
   <div class="sheet">
@@ -614,6 +681,7 @@ var ICO = {
   nav:"M3 11l19-9-9 19-2-8-8-2z",
   x:"M18 6L6 18M6 6l12 12",
   minus:"M5 12h14",
+  wallet:"M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4M3 5v0M17 11h4v4h-4a2 2 0 0 1 0-4z",
   menu:"M3 12h18M3 6h18M3 18h18",
   down:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   cloud:"M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z",
@@ -645,9 +713,9 @@ function saludo(){
 }
 
 /* ---------- estado ---------- */
-var S = { clientes:new Map(), pedidos:new Map(), productos:new Map(), ventas:new Map(), orden:new Map(), ordenNota:"", mesVentas:null, modo:"cargando", db:null, assets:null,
+var S = { clientes:new Map(), pedidos:new Map(), productos:new Map(), ventas:new Map(), gastos:new Map(), mesBal:null, balSub:"gastos", orden:new Map(), ordenNota:"", mesVentas:null, modo:"cargando", db:null, assets:null,
           filtro:"pendientes", q:"", fichaId:null, lento:false, mes:null, dia:null };
-var COLS = ["clientes","pedidos","productos","ventas"], LS_NUBE = "fichero-nube";
+var COLS = ["clientes","pedidos","productos","ventas","gastos"], LS_NUBE = "fichero-nube";
 var LS_KEY = "fichero-pedidos-v1", LS_COPIA = "fichero-ultima-copia", LS_AVISOS = "fichero-avisos";
 var ALUMINE = [-39.2369, -70.9197];
 
@@ -708,9 +776,9 @@ function link(href, texto){
 /* ---------- guardado ---------- */
 function idLocal(){ return "l" + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function guardarLocal(){
-  localStorage.setItem(LS_KEY, JSON.stringify({
-    clientes:Object.fromEntries(S.clientes), pedidos:Object.fromEntries(S.pedidos),
-    productos:Object.fromEntries(S.productos), ventas:Object.fromEntries(S.ventas)}));
+  var todo = {};
+  COLS.forEach(function(c){ todo[c] = Object.fromEntries(S[c]); });
+  localStorage.setItem(LS_KEY, JSON.stringify(todo));
   programarAvisos();
 }
 var api = {
@@ -1479,7 +1547,7 @@ function ventasDelMes(){
   var rank = h("div",{class:"rank"});
   orden.forEach(function(k){
     var barra = h("span",{class:"barra"}); barra.style.width = Math.max(3, Math.round(porProd[k].u / tope * 100)) + "%";
-    rank.append(h("span",{text:k}), h("span",null,barra), h("span",{text:porProd[k].u + " u. · " + plata(porProd[k].t)}));
+    rank.append(h("div",{class:"rank-fila"}, h("span",{text:k}), h("span",null,barra), h("span",{text:porProd[k].u + " u. · " + plata(porProd[k].t)})));
   });
   out.append(h("div",{class:"card"}, h("h3",{text:"Lo más vendido"}), rank));
 
@@ -1504,6 +1572,168 @@ function ventasDelMes(){
   out.append(lista);
   return out;
 }
+
+/* ---------- gastos y balance ---------- */
+var CATS = ["Insumos","Packaging","Nafta y envíos","Servicios","Equipamiento","Otros"];
+var fmtMesCorto = new Intl.DateTimeFormat("es-AR",{month:"short", year:"2-digit"});
+function montoDe(g){ var n = Number(g && g.monto); return isFinite(n) && n > 0 ? n : 0; }
+function mesBal(){ var a = new Date(); if (!S.mesBal) S.mesBal = {y:a.getFullYear(), m:a.getMonth()}; return S.mesBal; }
+function claveDe(y, m){ var d = new Date(y, m, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); }
+function navMes(titulo){
+  var mb = mesBal();
+  function mover(n){ var d = new Date(mb.y, mb.m + n, 1); S.mesBal = {y:d.getFullYear(), m:d.getMonth()}; pintar(); }
+  return h("div",{class:"cal-nav"},
+    h("h2",{text:titulo + " de " + fmtMes.format(new Date(mb.y, mb.m, 1))}),
+    h("button",{class:"btn small",type:"button",text:"‹ Mes anterior",onclick:function(){ mover(-1); }}),
+    h("button",{class:"btn small",type:"button",text:"Mes siguiente ›",onclick:function(){ mover(1); }}));
+}
+function ingresosDe(clave){
+  var t = 0, falta = 0;
+  S.ventas.forEach(function(v){ if (txt(v.fecha).slice(0, 7) === clave) t += Number(v.total) || 0; });
+  S.pedidos.forEach(function(p){
+    var f = fechaOk(p.fecha) || fechaOk(txt(p.creado).slice(0, 10));
+    if (f.slice(0, 7) === clave){ t += total(p); falta += saldo(p); }
+  });
+  return {total:t, falta:falta};
+}
+function gastosDe(clave){
+  var lista = [], t = 0;
+  S.gastos.forEach(function(g, id){ if (txt(g.fecha).slice(0, 7) === clave){ lista.push([id, g]); t += montoDe(g); } });
+  lista.sort(function(a, b){
+    var ka = txt(a[1].fecha) + txt(a[1].creado), kb = txt(b[1].fecha) + txt(b[1].creado);
+    return ka < kb ? 1 : ka > kb ? -1 : 0;
+  });
+  return {lista:lista, total:t};
+}
+function tarjetaNum(icono, valor, texto, clase){
+  return h("div",{class:"tile" + (clase ? " " + clase : "")}, h("span",{class:"tile-ico"}, ico(icono)), h("b",{text:valor}), h("span",{text:texto}));
+}
+function vistaGastos(){
+  var sub = h("div",{class:"seg",role:"radiogroup","aria-label":"Qué ver"});
+  [["gastos","Gastos del mes"],["balance","Balance"]].forEach(function(o){
+    sub.append(h("label",{class:"pill"},
+      h("input",{type:"radio",name:"bal-sub",id:"bal-" + o[0],value:o[0],checked:S.balSub === o[0],
+        onchange:function(){ S.balSub = o[0]; pintar(); }}),
+      h("span",{text:o[1]})));
+  });
+  return [sub, S.balSub === "balance" ? vistaBalance() : vistaListaGastos()];
+}
+function vistaListaGastos(){
+  var mb = mesBal(), clave = claveDe(mb.y, mb.m), G = gastosDe(clave), I = ingresosDe(clave), bal = I.total - G.total;
+  var sec = h("section",{class:"dia","aria-label":"Gastos del mes"}, navMes("Gastos"),
+    h("div",{class:"tiles"},
+      tarjetaNum("money", plata(G.total), "gastado en el mes", "es-gasto"),
+      tarjetaNum("cart", G.lista.length, G.lista.length === 1 ? "compra anotada" : "compras anotadas"),
+      tarjetaNum("wallet", plata(bal), "balance del mes", bal >= 0 ? "es-pos" : "es-neg")));
+  if (!G.lista.length){
+    sec.append(h("div",{class:"vacio"}, ico("wallet","grande"),
+      h("p",{text:"No hay gastos anotados en este mes."}),
+      h("button",{class:"btn primary",type:"button",onclick:function(){ abrirGasto(null); }}, ico("plus"), "Anotar un gasto")));
+    return sec;
+  }
+  var porCat = {};
+  G.lista.forEach(function(e){ var c = txt(e[1].categoria) || "Otros"; porCat[c] = (porCat[c] || 0) + montoDe(e[1]); });
+  var cats = Object.keys(porCat).sort(function(a, b){ return porCat[b] - porCat[a]; }), tope = porCat[cats[0]] || 1;
+  var rank = h("div",{class:"rank"});
+  cats.forEach(function(c){
+    var b = h("span",{class:"barra"}); b.style.width = Math.max(3, Math.round(porCat[c] / tope * 100)) + "%"; b.style.background = "var(--bad)";
+    rank.append(h("div",{class:"rank-fila"}, h("span",{text:c}), h("span",null,b), h("span",{text:plata(porCat[c]) + " · " + Math.round(porCat[c] / (G.total || 1) * 100) + "%"})));
+  });
+  sec.append(h("div",{class:"card"}, h("h3",{text:"En qué se gastó"}), rank));
+  var lista = h("div",{class:"card"}, h("h3",{text:"Compras del mes"}));
+  G.lista.forEach(function(e){
+    var id = e[0], g = e[1], f = fechaOk(g.fecha);
+    lista.append(h("div",{class:"venta"},
+      h("span",{class:"cuando",text:f ? mayus(fmtCorto.format(aFecha(f))) : ""}),
+      h("span",{class:"que",text:(txt(g.concepto) || "Sin detalle") + " · " + (txt(g.categoria) || "Otros") + (txt(g.nota).trim() ? " — " + txt(g.nota).trim() : "")}),
+      h("span",{class:"cuanto",text:plata(montoDe(g))}),
+      h("button",{class:"btn small",type:"button",onclick:function(){ abrirGasto(id); }}, ico("edit"), "Editar")));
+  });
+  sec.append(lista);
+  return sec;
+}
+function vistaBalance(){
+  var mb = mesBal(), clave = claveDe(mb.y, mb.m), I = ingresosDe(clave), G = gastosDe(clave), bal = I.total - G.total;
+  var sec = h("section",{class:"dia","aria-label":"Balance del mes"}, navMes("Balance"),
+    h("div",{class:"balance-grande " + (bal >= 0 ? "es-pos" : "es-neg")},
+      h("small",{text:bal >= 0 ? "Ganancia del mes" : "Pérdida del mes"}),
+      h("b",{text:plata(bal)}),
+      h("span",{text:"Ingresos " + plata(I.total) + " − gastos " + plata(G.total)})),
+    h("div",{class:"tiles"},
+      tarjetaNum("cart", plata(I.total), "ingresos: ventas y pedidos", "es-pos"),
+      tarjetaNum("money", plata(G.total), "gastos en compras", "es-gasto"),
+      tarjetaNum("clock", plata(I.falta), "falta cobrar de pedidos del mes")));
+  var meses = [], i, tope = 1;
+  for (i = 5; i >= 0; i--){
+    var d = new Date(mb.y, mb.m - i, 1), k = claveDe(d.getFullYear(), d.getMonth());
+    var x = {d:d, ing:ingresosDe(k).total, gas:gastosDe(k).total, actual:i === 0};
+    tope = Math.max(tope, x.ing, x.gas); meses.push(x);
+  }
+  function barra(cls, valor){ var b = h("span",{class:"mb " + cls}); b.style.width = (valor > 0 ? Math.max(2, Math.round(valor / tope * 100)) : 0) + "%"; return b; }
+  var tabla = h("div",{class:"meses"});
+  meses.forEach(function(x){
+    var bm = x.ing - x.gas;
+    tabla.append(h("div",{class:"mes" + (x.actual ? " actual" : ""),"aria-label":fmtMes.format(x.d) + ": ingresos " + plata(x.ing) + ", gastos " + plata(x.gas) + ", balance " + plata(bm)},
+      h("span",{class:"mes-nom",text:mayus(fmtMesCorto.format(x.d))}),
+      h("div",{class:"mes-barras"}, barra("ing", x.ing), barra("gas", x.gas)),
+      h("span",{class:"mes-bal " + (bm >= 0 ? "es-pos" : "es-neg"),text:plata(bm)})));
+  });
+  sec.append(h("div",{class:"card"}, h("h3",{text:"Últimos 6 meses"}),
+    h("div",{class:"leyenda"}, h("span",null, h("i",{class:"mb ing"}), "Ingresos"), h("span",null, h("i",{class:"mb gas"}), "Gastos")),
+    tabla));
+  sec.append(h("p",{class:"ayuda",text:"Ingresos: las ventas del Anotador más los pedidos con entrega en el mes, por su precio total (aunque falte cobrar una parte). Gastos: las compras anotadas en esta solapa."}));
+  return sec;
+}
+
+/* ---------- formulario de gasto ---------- */
+CATS.forEach(function(c, i){
+  $("g-cats").append(h("label",{class:"pill"}, h("input",{type:"radio",name:"g-cat",id:"g-cat-" + i,value:c}), h("span",{text:c})));
+});
+var FG = { id:null, vistos:{} };
+function abrirGasto(id){
+  var g = id ? (S.gastos.get(id) || {}) : {};
+  FG = { id:id, vistos:{} };
+  $("dg-titulo").textContent = id ? "Editar gasto" : "Nuevo gasto";
+  $("g-concepto").value = txt(g.concepto); $("g-monto").value = montoDe(g) || "";
+  $("g-fecha").value = fechaOk(g.fecha) || iso(new Date()); $("g-nota").value = txt(g.nota);
+  ponerRadio("g-cat", CATS.indexOf(g.categoria) >= 0 ? g.categoria : "Insumos");
+  var dl = $("g-conceptos"); dl.replaceChildren();
+  Array.from(S.gastos.values()).sort(function(a, b){ return txt(b.creado) < txt(a.creado) ? -1 : 1; }).forEach(function(x){
+    var c = txt(x.concepto).trim(), k = norm(c);
+    if (c && !FG.vistos[k]){ FG.vistos[k] = x; dl.append(h("option",{value:c})); }
+  });
+  $("g-eliminar").hidden = !id; desarmar($("g-eliminar"), "Eliminar gasto");
+  $("g-guardar").disabled = false;
+  $("dlg-gasto").showModal();
+  if (!id) $("g-concepto").focus();
+}
+$("g-concepto").addEventListener("change", function(){
+  if (FG.id) return;
+  var prev = FG.vistos[norm(this.value.trim())];
+  if (!prev) return;
+  if (CATS.indexOf(prev.categoria) >= 0) ponerRadio("g-cat", prev.categoria);
+  if (!$("g-monto").value && montoDe(prev)) $("g-monto").value = montoDe(prev);
+});
+$("form-gasto").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var concepto = $("g-concepto").value.trim(), monto = Number($("g-monto").value), fecha = fechaOk($("g-fecha").value);
+  if (!concepto){ toast("Falta escribir qué compraste."); $("g-concepto").focus(); return; }
+  if (!isFinite(monto) || monto <= 0){ toast("Falta cuánto pagaste."); $("g-monto").focus(); return; }
+  if (!fecha){ toast("Falta la fecha."); $("g-fecha").focus(); return; }
+  var previo = FG.id ? (S.gastos.get(FG.id) || {}) : {};
+  $("g-guardar").disabled = true;
+  api.guardar("gastos", FG.id || api.nuevoId("gastos"), {concepto:concepto, monto:monto, fecha:fecha,
+    categoria:radio("g-cat") || "Otros", nota:$("g-nota").value.trim(), creado:previo.creado || new Date().toISOString()})
+  .then(function(){
+    var f = aFecha(fecha); S.mesBal = {y:f.getFullYear(), m:f.getMonth()};
+    $("dlg-gasto").close(); toast(FG.id ? "Gasto actualizado." : "Gasto anotado: " + plata(monto) + "."); pintar();
+  }).catch(function(){ toast("No se pudo guardar el gasto."); $("g-guardar").disabled = false; });
+});
+armar($("g-eliminar"), "Eliminar gasto", function(){
+  if (!FG.id) return;
+  api.borrar("gastos", FG.id).then(function(){ $("dlg-gasto").close(); toast("Gasto eliminado."); })
+    .catch(function(){ toast("No se pudo eliminar."); });
+});
 
 /* ---------- formulario de producto ---------- */
 var FPr = { id:null, blob:null, quitar:false, url:null };
@@ -1610,21 +1840,22 @@ function pintarListaClientes(){
 }
 
 /* ---------- pintar ---------- */
-function vista(){ var v = location.hash.slice(1); return v === "clientes" || v === "calendario" || v === "mapa" || v === "anotador" ? v : "entregas"; }
+function vista(){ var v = location.hash.slice(1); return v === "clientes" || v === "calendario" || v === "mapa" || v === "anotador" || v === "gastos" ? v : "entregas"; }
 function pintar(){
   var v = vista();
-  ["entregas","anotador","calendario","mapa","clientes"].forEach(function(n){
+  ["entregas","anotador","gastos","calendario","mapa","clientes"].forEach(function(n){
     if (v === n) $("tab-" + n).setAttribute("aria-current","page"); else $("tab-" + n).removeAttribute("aria-current");
   });
   pintarAviso();
-  $("btn-nuevo-pedido").hidden = v === "anotador" || v === "clientes";
+  $("btn-nuevo-pedido").hidden = v === "anotador" || v === "clientes" || v === "gastos";
+  $("btn-nuevo-gasto").hidden = v !== "gastos";
   $("btn-nuevo-cliente").hidden = v !== "clientes";
   var main = $("main");
   var teniaFoco = document.activeElement && document.activeElement.id === "buscar";
   if (v === "clientes" && $("lista-clientes")) { pintarListaClientes(); }
   else {
     main.replaceChildren();
-    var partes = v === "clientes" ? vistaClientes() : v === "calendario" ? vistaCalendario() : v === "mapa" ? vistaMapa() : v === "anotador" ? vistaAnotador() : vistaEntregas();
+    var partes = v === "clientes" ? vistaClientes() : v === "calendario" ? vistaCalendario() : v === "mapa" ? vistaMapa() : v === "anotador" ? vistaAnotador() : v === "gastos" ? vistaGastos() : vistaEntregas();
     main.className = ""; main.style.cssText = "display:flex;flex-direction:column;gap:18px";
     partes.forEach(function(x){ main.append(x); });
     if (v === "clientes") { pintarListaClientes(); if (teniaFoco) $("buscar").focus(); }
@@ -1862,6 +2093,7 @@ armar($("p-eliminar"), "Eliminar pedido", function(){
 document.querySelectorAll("[data-cerrar]").forEach(function(b){ b.addEventListener("click", function(){ b.closest("dialog").close(); }); });
 $("btn-nuevo-pedido").addEventListener("click", function(){ abrirPedido(null, null); });
 $("btn-nuevo-cliente").addEventListener("click", function(){ abrirCliente(null); });
+$("btn-nuevo-gasto").addEventListener("click", function(){ abrirGasto(null); });
 $("btn-mas").addEventListener("click", function(){ pintarNube(); if (!ACT.ocupado) decirAct(textoVersion()); $("dlg-mas").showModal(); });
 ["btn-nube","btn-avisos","btn-copia"].forEach(function(id){ $(id).addEventListener("click", function(){ if ($("dlg-mas").open) $("dlg-mas").close(); }); });
 
@@ -1890,7 +2122,7 @@ async function armarCopia(){
   }
   return JSON.stringify({app:"fichero-pedidos", version:1, fecha:new Date().toISOString(),
     clientes:Object.fromEntries(S.clientes), pedidos:Object.fromEntries(S.pedidos),
-    productos:Object.fromEntries(S.productos), ventas:Object.fromEntries(S.ventas), fotos:salida});
+    productos:Object.fromEntries(S.productos), ventas:Object.fromEntries(S.ventas), gastos:Object.fromEntries(S.gastos), fotos:salida});
 }
 $("btn-copia").addEventListener("click", function(){
   pintarUltima(); copiaPend = null; $("k-archivo").value = ""; $("k-resumen").textContent = ""; $("k-restaurar").hidden = true;
@@ -1966,6 +2198,7 @@ armar($("k-restaurar"), "Restaurar esta copia", async function(){
     }
     S.clientes = new Map(Object.entries(d.clientes)); S.pedidos = new Map(Object.entries(d.pedidos));
     S.productos = new Map(Object.entries(d.productos || {})); S.ventas = new Map(Object.entries(d.ventas || {}));
+    S.gastos = new Map(Object.entries(d.gastos || {}));
     S.orden = new Map();
     guardarLocal();
     $("dlg-copia").close(); $("main").replaceChildren(); pintar();
@@ -2014,7 +2247,7 @@ function revisarVersion(){
 
 /* ---------- botón atrás de la tablet y cambio de día ---------- */
 window.atras = function(){
-  var orden = ["dlg-nube","dlg-avisos","dlg-copia","dlg-mas","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
+  var orden = ["dlg-gasto","dlg-nube","dlg-avisos","dlg-copia","dlg-mas","dlg-producto","dlg-avisos","dlg-copia","dlg-pedido","dlg-cliente","dlg-ficha"];
   for (var i = 0; i < orden.length; i++) if ($(orden[i]).open){ $(orden[i]).close(); return true; }
   if (location.hash && location.hash !== "#entregas"){ location.hash = "#entregas"; return true; }
   return false;
