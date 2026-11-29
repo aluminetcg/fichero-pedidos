@@ -275,6 +275,44 @@ h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-
   html #toast{bottom:88px}
 }
 
+.items{display:flex;flex-direction:column;gap:10px}
+.item-fila{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"art art art art cat cat" "cant uni pre pre sub x";gap:8px 10px;align-items:end;padding:12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.item-fila input,.item-fila select{background:var(--surface)}
+.item-fila .campo > label{font-size:14px}
+.i-art{grid-area:art} .i-cat{grid-area:cat} .i-cant{grid-area:cant} .i-uni{grid-area:uni} .i-pre{grid-area:pre} .i-x{grid-area:x}
+.i-sub{grid-area:sub;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;min-height:50px;min-width:0}
+.i-sub small{color:var(--muted);font-weight:700;font-size:14px}
+.i-sub b{font:700 18px var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.i-x{width:46px;height:46px;justify-self:end;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--bad);display:grid;place-items:center;cursor:pointer;font:inherit}
+.total-compra{position:sticky;bottom:-18px;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 24px var(--display);font-variant-numeric:tabular-nums;padding:12px 2px;background:var(--surface);border-top:1.5px solid var(--line)}
+.arts{display:flex;flex-direction:column}
+.art-fila{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.art-fila:last-child{border-bottom:0}
+.art-nom,.art-num{display:flex;flex-direction:column;gap:2px;min-width:0}
+.art-num{text-align:right;flex:none}
+.art-nom b{overflow-wrap:anywhere}
+.arts small{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.cambio{font-weight:700;white-space:nowrap}
+.cambio.sube{color:var(--bad)}
+.cambio.baja{color:var(--ok)}
+.compra{padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.compra:last-child{border-bottom:0}
+.compra-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.compra-top .cuando{color:var(--muted);font-weight:600;font-size:15px;white-space:nowrap}
+.compra-tit{overflow-wrap:anywhere}
+.compra-top .cuanto{font-variant-numeric:tabular-nums;white-space:nowrap}
+.compra-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.compra-items li{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--muted)}
+.compra-items li span:first-child{color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.compra-items li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:560px){
+  .item-fila{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"art art art x" "cant uni pre pre" "cat cat sub sub"}
+  .compra-top{grid-template-columns:minmax(0,1fr) auto}
+  .compra-top .cuando{grid-column:1 / -1}
+  .compra-top .btn{justify-self:start}
+  .compra-items li{flex-direction:column;gap:0}
+}
+
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
 dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:22px;width:min(740px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:hidden}
@@ -327,7 +365,7 @@ textarea{min-height:92px;resize:vertical}
   </div>
   <button class="btn primary fab" id="btn-nuevo-pedido" type="button" data-ico="plus">Nuevo pedido</button>
   <button class="btn primary fab" id="btn-nuevo-cliente" type="button" data-ico="plus" hidden>Nuevo cliente</button>
-  <button class="btn primary fab" id="btn-nuevo-gasto" type="button" data-ico="plus" hidden>Nuevo gasto</button>
+  <button class="btn primary fab" id="btn-nuevo-gasto" type="button" data-ico="plus" hidden>Nueva compra</button>
 
   <p class="aviso" id="aviso" hidden></p>
 
@@ -535,30 +573,32 @@ textarea{min-height:92px;resize:vertical}
 <dialog id="dlg-gasto" aria-labelledby="dg-titulo">
   <form class="sheet" id="form-gasto" novalidate>
     <div class="sheet-head">
-      <h2 id="dg-titulo">Nuevo gasto</h2>
+      <h2 id="dg-titulo">Nueva compra</h2>
       <button class="btn small" type="button" data-cerrar data-ico="x">Cerrar</button>
     </div>
     <div class="sheet-body">
-      <div class="campo">
-        <label for="g-concepto">Qué compraste</label>
-        <input type="text" id="g-concepto" list="g-conceptos" autocomplete="off" placeholder="Ej.: Harina 25 kg">
-        <datalist id="g-conceptos"></datalist>
-        <small>Si ya lo anotaste antes, aparece en la lista y completa el tipo y el último precio.</small>
-      </div>
       <div class="dos">
-        <div class="campo"><label for="g-monto">Cuánto pagaste</label><input type="number" id="g-monto" inputmode="numeric" min="0" step="1"></div>
         <div class="campo"><label for="g-fecha">Fecha</label><input type="date" id="g-fecha"></div>
+        <div class="campo">
+          <label for="g-proveedor">Dónde compraste</label>
+          <input type="text" id="g-proveedor" list="g-proveedores" autocomplete="off" placeholder="Opcional: negocio o proveedor">
+          <datalist id="g-proveedores"></datalist>
+        </div>
       </div>
       <div class="campo">
-        <span class="lbl">Tipo de gasto</span>
-        <div class="seg" id="g-cats" role="radiogroup" aria-label="Tipo de gasto"></div>
+        <span class="lbl">Artículos</span>
+        <div id="g-items" class="items"></div>
+        <datalist id="g-articulos"></datalist>
+        <button class="btn small" type="button" id="g-mas" data-ico="plus" style="align-self:flex-start">Agregar otro artículo</button>
+        <small>Si un artículo ya lo compraste antes, aparece en la lista y completa la unidad, el tipo y el último precio. Si dejás la cantidad vacía, cuenta 1.</small>
       </div>
-      <div class="campo"><label for="g-nota">Nota</label><input type="text" id="g-nota" autocomplete="off" placeholder="Opcional: dónde lo compraste, cantidad…"></div>
+      <div class="total-compra"><span>Total</span><span id="g-total">$ 0</span></div>
+      <div class="campo"><label for="g-nota">Nota</label><input type="text" id="g-nota" autocomplete="off" placeholder="Opcional"></div>
     </div>
     <div class="sheet-foot">
-      <button class="btn danger left" type="button" id="g-eliminar">Eliminar gasto</button>
+      <button class="btn danger left" type="button" id="g-eliminar">Eliminar compra</button>
       <button class="btn" type="button" data-cerrar>Cancelar</button>
-      <button class="btn primary" type="submit" id="g-guardar" data-ico="check">Guardar gasto</button>
+      <button class="btn primary" type="submit" id="g-guardar" data-ico="check">Guardar compra</button>
     </div>
   </form>
 </dialog>
@@ -1575,6 +1615,33 @@ function ventasDelMes(){
 
 /* ---------- gastos y balance ---------- */
 var CATS = ["Insumos","Packaging","Nafta y envíos","Servicios","Equipamiento","Otros"];
+var UNIDADES = ["u.","kg","g","l","ml","paq.","doc.","m"];
+var fmtCant = new Intl.NumberFormat("es-AR",{maximumFractionDigits:3});
+function numDe(v){ var n = Number(String(v == null ? "" : v).trim().replace(",", ".")); return isFinite(n) ? n : NaN; }
+function redondo(n){ return Math.round(n * 100) / 100; }
+function itemsDe(g){
+  if (Array.isArray(g.items) && g.items.length) return g.items.map(function(i){
+    var c = Number(i.cant) || 0, p = Number(i.precio) || 0;
+    return {articulo:txt(i.articulo) || "Sin nombre", cant:c, unidad:UNIDADES.indexOf(i.unidad) >= 0 ? i.unidad : "u.",
+      precio:p, categoria:CATS.indexOf(i.categoria) >= 0 ? i.categoria : "Otros", subtotal:redondo(c * p)};
+  });
+  var m = montoDe(g);
+  return [{articulo:txt(g.concepto) || "Sin detalle", cant:1, unidad:"u.", precio:m,
+    categoria:CATS.indexOf(g.categoria) >= 0 ? g.categoria : "Otros", subtotal:m}];
+}
+function textoItem(i){ return fmtCant.format(i.cant) + " " + i.unidad + " × " + plata(i.precio) + " = " + plata(i.subtotal); }
+function historialArticulos(){
+  var m = {};
+  S.gastos.forEach(function(g){
+    var f = fechaOk(g.fecha), c = txt(g.creado);
+    itemsDe(g).forEach(function(i){
+      var k = norm(i.articulo).trim(); if (!k) return;
+      (m[k] = m[k] || []).push({f:f, c:c, precio:i.precio, unidad:i.unidad, nombre:i.articulo, categoria:i.categoria});
+    });
+  });
+  Object.keys(m).forEach(function(k){ m[k].sort(function(a, b){ var ka = a.f + a.c, kb = b.f + b.c; return ka < kb ? -1 : ka > kb ? 1 : 0; }); });
+  return m;
+}
 var fmtMesCorto = new Intl.DateTimeFormat("es-AR",{month:"short", year:"2-digit"});
 function montoDe(g){ var n = Number(g && g.monto); return isFinite(n) && n > 0 ? n : 0; }
 function mesBal(){ var a = new Date(); if (!S.mesBal) S.mesBal = {y:a.getFullYear(), m:a.getMonth()}; return S.mesBal; }
@@ -1627,27 +1694,59 @@ function vistaListaGastos(){
       tarjetaNum("wallet", plata(bal), "balance del mes", bal >= 0 ? "es-pos" : "es-neg")));
   if (!G.lista.length){
     sec.append(h("div",{class:"vacio"}, ico("wallet","grande"),
-      h("p",{text:"No hay gastos anotados en este mes."}),
-      h("button",{class:"btn primary",type:"button",onclick:function(){ abrirGasto(null); }}, ico("plus"), "Anotar un gasto")));
+      h("p",{text:"No hay compras anotadas en este mes."}),
+      h("button",{class:"btn primary",type:"button",onclick:function(){ abrirGasto(null); }}, ico("plus"), "Anotar una compra")));
     return sec;
   }
-  var porCat = {};
-  G.lista.forEach(function(e){ var c = txt(e[1].categoria) || "Otros"; porCat[c] = (porCat[c] || 0) + montoDe(e[1]); });
+  var porCat = {}, porArt = {};
+  G.lista.forEach(function(e){
+    itemsDe(e[1]).forEach(function(i){
+      porCat[i.categoria] = (porCat[i.categoria] || 0) + i.subtotal;
+      var k = norm(i.articulo).trim();
+      var a = porArt[k] = porArt[k] || {nombre:i.articulo, cant:0, unidades:{}, gastado:0};
+      a.cant += i.cant; a.unidades[i.unidad] = 1; a.gastado += i.subtotal;
+    });
+  });
+
   var cats = Object.keys(porCat).sort(function(a, b){ return porCat[b] - porCat[a]; }), tope = porCat[cats[0]] || 1;
   var rank = h("div",{class:"rank"});
   cats.forEach(function(c){
     var b = h("span",{class:"barra"}); b.style.width = Math.max(3, Math.round(porCat[c] / tope * 100)) + "%"; b.style.background = "var(--bad)";
-    rank.append(h("div",{class:"rank-fila"}, h("span",{text:c}), h("span",null,b), h("span",{text:plata(porCat[c]) + " · " + Math.round(porCat[c] / (G.total || 1) * 100) + "%"})));
+    rank.append(h("div",{class:"rank-fila"}, h("span",{text:c}), h("span",null,b),
+      h("span",{text:plata(porCat[c]) + " · " + Math.round(porCat[c] / (G.total || 1) * 100) + "%"})));
   });
   sec.append(h("div",{class:"card"}, h("h3",{text:"En qué se gastó"}), rank));
+
+  var hist = historialArticulos(), arts = Object.keys(porArt).sort(function(a, b){ return porArt[b].gastado - porArt[a].gastado; });
+  var tabla = h("div",{class:"arts"});
+  arts.forEach(function(k){
+    var a = porArt[k], hs = hist[k] || [], ult = hs[hs.length - 1], ant = hs.length > 1 ? hs[hs.length - 2] : null, cambio = null;
+    var unis = Object.keys(a.unidades);
+    if (ult && ant && ant.precio > 0 && ant.unidad === ult.unidad){
+      var pct = Math.round((ult.precio - ant.precio) / ant.precio * 100);
+      if (pct) cambio = h("span",{class:"cambio " + (pct > 0 ? "sube" : "baja"),text:(pct > 0 ? "▲ " : "▼ ") + Math.abs(pct) + "%"});
+    }
+    tabla.append(h("div",{class:"art-fila"},
+      h("div",{class:"art-nom"}, h("b",{text:a.nombre}),
+        ult ? h("small",null, "Último precio: " + plata(ult.precio) + " por " + ult.unidad, cambio ? " " : null, cambio) : null),
+      h("div",{class:"art-num"}, h("b",{text:plata(a.gastado)}),
+        unis.length === 1 ? h("small",{text:fmtCant.format(a.cant) + " " + unis[0]}) : null)));
+  });
+  sec.append(h("div",{class:"card"}, h("h3",{text:"Artículos comprados en el mes"}), tabla,
+    h("p",{class:"ayuda",text:"La flecha compara el último precio pagado con la compra anterior del mismo artículo: en rojo si subió, en verde si bajó."})));
+
   var lista = h("div",{class:"card"}, h("h3",{text:"Compras del mes"}));
   G.lista.forEach(function(e){
-    var id = e[0], g = e[1], f = fechaOk(g.fecha);
-    lista.append(h("div",{class:"venta"},
-      h("span",{class:"cuando",text:f ? mayus(fmtCorto.format(aFecha(f))) : ""}),
-      h("span",{class:"que",text:(txt(g.concepto) || "Sin detalle") + " · " + (txt(g.categoria) || "Otros") + (txt(g.nota).trim() ? " — " + txt(g.nota).trim() : "")}),
-      h("span",{class:"cuanto",text:plata(montoDe(g))}),
-      h("button",{class:"btn small",type:"button",onclick:function(){ abrirGasto(id); }}, ico("edit"), "Editar")));
+    var id = e[0], g = e[1], f = fechaOk(g.fecha), its = itemsDe(g), prov = txt(g.proveedor).trim();
+    var titulo = prov || (its.length === 1 ? its[0].articulo : its.length + " artículos");
+    lista.append(h("div",{class:"compra"},
+      h("div",{class:"compra-top"},
+        h("span",{class:"cuando",text:f ? mayus(fmtCorto.format(aFecha(f))) : ""}),
+        h("b",{class:"compra-tit",text:titulo}),
+        h("b",{class:"cuanto",text:plata(montoDe(g))}),
+        h("button",{class:"btn small",type:"button",onclick:function(){ abrirGasto(id); }}, ico("edit"), "Editar")),
+      h("ul",{class:"compra-items"}, its.map(function(i){ return h("li",null, h("span",{text:i.articulo + " · " + i.categoria}), h("span",{text:textoItem(i)})); })),
+      txt(g.nota).trim() ? h("p",{class:"ayuda",text:txt(g.nota).trim()}) : null));
   });
   sec.append(lista);
   return sec;
@@ -1685,53 +1784,114 @@ function vistaBalance(){
   return sec;
 }
 
-/* ---------- formulario de gasto ---------- */
-CATS.forEach(function(c, i){
-  $("g-cats").append(h("label",{class:"pill"}, h("input",{type:"radio",name:"g-cat",id:"g-cat-" + i,value:c}), h("span",{text:c})));
-});
-var FG = { id:null, vistos:{} };
+/* ---------- formulario de compra (gasto) ---------- */
+var FG = { id:null, vistos:{}, n:0 };
+function ultimaCat(){ var f = $("g-items").lastElementChild; return f && f._ ? f._.cat.value : "Insumos"; }
+function filaItem(i){
+  var n = ++FG.n;
+  var art = h("input",{type:"text",id:"gi-art-" + n,list:"g-articulos",autocomplete:"off",placeholder:"Ej.: Harina 000"});
+  var cat = h("select",{id:"gi-cat-" + n}), uni = h("select",{id:"gi-uni-" + n});
+  CATS.forEach(function(c){ cat.append(h("option",{value:c,text:c})); });
+  UNIDADES.forEach(function(u){ uni.append(h("option",{value:u,text:u})); });
+  var cant = h("input",{type:"text",id:"gi-cant-" + n,inputmode:"decimal",autocomplete:"off",placeholder:"1"});
+  var pre = h("input",{type:"number",id:"gi-pre-" + n,inputmode:"decimal",min:"0",step:"any"});
+  var sub = h("b",{text:plata(0)});
+  art.value = i ? i.articulo : "";
+  cant.value = i ? String(i.cant).replace(".", ",") : "";
+  pre.value = i && i.precio ? i.precio : "";
+  cat.value = i ? i.categoria : ultimaCat();
+  uni.value = i ? i.unidad : "u.";
+  var fila = h("div",{class:"item-fila"},
+    h("div",{class:"campo i-art"}, h("label",{for:art.id,text:"Artículo"}), art),
+    h("div",{class:"campo i-cat"}, h("label",{for:cat.id,text:"Tipo"}), cat),
+    h("div",{class:"campo i-cant"}, h("label",{for:cant.id,text:"Cantidad"}), cant),
+    h("div",{class:"campo i-uni"}, h("label",{for:uni.id,text:"Unidad"}), uni),
+    h("div",{class:"campo i-pre"}, h("label",{for:pre.id,text:"Precio por unidad"}), pre),
+    h("div",{class:"i-sub"}, h("small",{text:"Subtotal"}), sub),
+    h("button",{class:"i-x",type:"button","aria-label":"Quitar este artículo",onclick:function(){
+      fila.remove();
+      if (!$("g-items").children.length) $("g-items").append(filaItem(null));
+      totalGasto();
+    }}, ico("x")));
+  fila._ = {art:art, cant:cant, uni:uni, pre:pre, cat:cat, sub:sub};
+  art.addEventListener("change", function(){
+    var prev = FG.vistos[norm(art.value).trim()];
+    if (!prev) return;
+    if (!pre.value && prev.precio) pre.value = prev.precio;
+    if (UNIDADES.indexOf(prev.unidad) >= 0) uni.value = prev.unidad;
+    if (CATS.indexOf(prev.categoria) >= 0) cat.value = prev.categoria;
+    totalGasto();
+  });
+  return fila;
+}
+function leerFila(f){
+  var x = f._, cantTxt = x.cant.value.trim(), precioTxt = String(x.pre.value).trim();
+  return {articulo:x.art.value.trim(), cantTxt:cantTxt, cant:cantTxt === "" ? 1 : numDe(cantTxt),
+    precioTxt:precioTxt, precio:precioTxt === "" ? NaN : Number(precioTxt), unidad:x.uni.value, categoria:x.cat.value};
+}
+function totalGasto(){
+  var t = 0;
+  Array.from($("g-items").children).forEach(function(f){
+    var r = leerFila(f), sub = isFinite(r.cant) && isFinite(r.precio) ? redondo(r.cant * r.precio) : 0;
+    f._.sub.textContent = plata(sub); t += sub;
+  });
+  $("g-total").textContent = plata(t);
+  return t;
+}
+$("g-items").addEventListener("input", totalGasto);
+$("g-items").addEventListener("change", totalGasto);
+$("g-mas").addEventListener("click", function(){ var f = filaItem(null); $("g-items").append(f); f._.art.focus(); });
+
 function abrirGasto(id){
   var g = id ? (S.gastos.get(id) || {}) : {};
-  FG = { id:id, vistos:{} };
-  $("dg-titulo").textContent = id ? "Editar gasto" : "Nuevo gasto";
-  $("g-concepto").value = txt(g.concepto); $("g-monto").value = montoDe(g) || "";
-  $("g-fecha").value = fechaOk(g.fecha) || iso(new Date()); $("g-nota").value = txt(g.nota);
-  ponerRadio("g-cat", CATS.indexOf(g.categoria) >= 0 ? g.categoria : "Insumos");
-  var dl = $("g-conceptos"); dl.replaceChildren();
-  Array.from(S.gastos.values()).sort(function(a, b){ return txt(b.creado) < txt(a.creado) ? -1 : 1; }).forEach(function(x){
-    var c = txt(x.concepto).trim(), k = norm(c);
-    if (c && !FG.vistos[k]){ FG.vistos[k] = x; dl.append(h("option",{value:c})); }
-  });
-  $("g-eliminar").hidden = !id; desarmar($("g-eliminar"), "Eliminar gasto");
+  FG = { id:id, vistos:{}, n:0 };
+  $("dg-titulo").textContent = id ? "Editar compra" : "Nueva compra";
+  $("g-fecha").value = fechaOk(g.fecha) || iso(new Date());
+  $("g-proveedor").value = txt(g.proveedor); $("g-nota").value = txt(g.nota);
+  var hist = historialArticulos(), dl = $("g-articulos"); dl.replaceChildren();
+  Object.keys(hist).map(function(k){ return hist[k][hist[k].length - 1]; })
+    .sort(function(a, b){ return (b.f + b.c) < (a.f + a.c) ? -1 : 1; })
+    .forEach(function(x){ FG.vistos[norm(x.nombre).trim()] = x; dl.append(h("option",{value:x.nombre})); });
+  var provs = {}, dp = $("g-proveedores"); dp.replaceChildren();
+  S.gastos.forEach(function(x){ var p = txt(x.proveedor).trim(); if (p && !provs[norm(p)]){ provs[norm(p)] = 1; dp.append(h("option",{value:p})); } });
+  $("g-items").replaceChildren();
+  (id ? itemsDe(g) : [null]).forEach(function(i){ $("g-items").append(filaItem(i)); });
+  totalGasto();
+  $("g-eliminar").hidden = !id; desarmar($("g-eliminar"), "Eliminar compra");
   $("g-guardar").disabled = false;
   $("dlg-gasto").showModal();
-  if (!id) $("g-concepto").focus();
+  $("dlg-gasto").querySelector(".sheet-body").scrollTop = 0;
 }
-$("g-concepto").addEventListener("change", function(){
-  if (FG.id) return;
-  var prev = FG.vistos[norm(this.value.trim())];
-  if (!prev) return;
-  if (CATS.indexOf(prev.categoria) >= 0) ponerRadio("g-cat", prev.categoria);
-  if (!$("g-monto").value && montoDe(prev)) $("g-monto").value = montoDe(prev);
-});
 $("form-gasto").addEventListener("submit", function(ev){
   ev.preventDefault();
-  var concepto = $("g-concepto").value.trim(), monto = Number($("g-monto").value), fecha = fechaOk($("g-fecha").value);
-  if (!concepto){ toast("Falta escribir qué compraste."); $("g-concepto").focus(); return; }
-  if (!isFinite(monto) || monto <= 0){ toast("Falta cuánto pagaste."); $("g-monto").focus(); return; }
+  var fecha = fechaOk($("g-fecha").value), items = [], error = null;
+  Array.from($("g-items").children).forEach(function(f){
+    if (error) return;
+    var r = leerFila(f);
+    if (!r.articulo && !r.cantTxt && !r.precioTxt) return;
+    if (!r.articulo){ error = [f._.art, "Falta el nombre de un artículo."]; return; }
+    if (!isFinite(r.cant) || r.cant <= 0){ error = [f._.cant, "Revisá la cantidad de " + r.articulo + "."]; return; }
+    if (!isFinite(r.precio) || r.precio <= 0){ error = [f._.pre, "Falta el precio por unidad de " + r.articulo + "."]; return; }
+    items.push({articulo:r.articulo, cant:r.cant, unidad:r.unidad, precio:r.precio, categoria:r.categoria});
+  });
+  if (error){ toast(error[1]); error[0].focus(); return; }
+  if (!items.length){ toast("Agregá al menos un artículo con su precio."); var p0 = $("g-items").firstElementChild; if (p0) p0._.art.focus(); return; }
   if (!fecha){ toast("Falta la fecha."); $("g-fecha").focus(); return; }
+  var monto = redondo(items.reduce(function(s, i){ return s + i.cant * i.precio; }, 0)), porCat = {};
+  items.forEach(function(i){ porCat[i.categoria] = (porCat[i.categoria] || 0) + i.cant * i.precio; });
   var previo = FG.id ? (S.gastos.get(FG.id) || {}) : {};
   $("g-guardar").disabled = true;
-  api.guardar("gastos", FG.id || api.nuevoId("gastos"), {concepto:concepto, monto:monto, fecha:fecha,
-    categoria:radio("g-cat") || "Otros", nota:$("g-nota").value.trim(), creado:previo.creado || new Date().toISOString()})
+  api.guardar("gastos", FG.id || api.nuevoId("gastos"), {fecha:fecha, proveedor:$("g-proveedor").value.trim(), nota:$("g-nota").value.trim(),
+    items:items, monto:monto, concepto:items.map(function(i){ return i.articulo; }).join(", "),
+    categoria:Object.keys(porCat).sort(function(a, b){ return porCat[b] - porCat[a]; })[0], creado:previo.creado || new Date().toISOString()})
   .then(function(){
-    var f = aFecha(fecha); S.mesBal = {y:f.getFullYear(), m:f.getMonth()};
-    $("dlg-gasto").close(); toast(FG.id ? "Gasto actualizado." : "Gasto anotado: " + plata(monto) + "."); pintar();
-  }).catch(function(){ toast("No se pudo guardar el gasto."); $("g-guardar").disabled = false; });
+    var fd = aFecha(fecha); S.mesBal = {y:fd.getFullYear(), m:fd.getMonth()};
+    $("dlg-gasto").close(); toast(FG.id ? "Compra actualizada." : "Compra anotada: " + plata(monto) + "."); pintar();
+  }).catch(function(){ toast("No se pudo guardar la compra."); $("g-guardar").disabled = false; });
 });
-armar($("g-eliminar"), "Eliminar gasto", function(){
+armar($("g-eliminar"), "Eliminar compra", function(){
   if (!FG.id) return;
-  api.borrar("gastos", FG.id).then(function(){ $("dlg-gasto").close(); toast("Gasto eliminado."); })
+  api.borrar("gastos", FG.id).then(function(){ $("dlg-gasto").close(); toast("Compra eliminada."); })
     .catch(function(){ toast("No se pudo eliminar."); });
 });
 
