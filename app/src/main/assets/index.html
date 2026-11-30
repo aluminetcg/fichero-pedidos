@@ -143,6 +143,7 @@ dl{margin:0;display:flex;flex-direction:column;gap:6px}
 .popup b{font:700 18px/1.2 var(--display)}
 .popup img{border-radius:10px;width:100%;max-height:150px;object-fit:cover}
 .popup .btn{align-self:flex-start;background:#B3204F;border-color:#B3204F;color:#fff}
+.popup .btn + .btn{background:#fff;color:#B3204F}
 .ayuda{color:var(--muted);font-size:15px}
 .fila-btn{display:flex;flex-wrap:wrap;gap:8px}
 
@@ -458,6 +459,12 @@ textarea{min-height:92px;resize:vertical}
           <div class="campo"><label for="p-ev-nombre">Salón o lugar del evento</label><input type="text" id="p-ev-nombre" autocomplete="off"></div>
           <div class="campo"><label for="p-ev-direccion">Dónde queda</label><input type="text" id="p-ev-direccion" autocomplete="off"></div>
           <div class="campo" style="grid-column:1/-1"><label for="p-ev-link">Enlace de ubicación</label><input type="url" id="p-ev-link" inputmode="url" autocomplete="off"><small>Opcional. Pegá el enlace de Google Maps o de WhatsApp.</small></div>
+        </div>
+        <div class="campo" id="p-mapa-wrap">
+          <span class="lbl" id="p-mapa-lbl">Ubicación en el mapa</span>
+          <div id="p-mapa" class="mapa-chico"></div>
+          <small id="p-mapa-txt"></small>
+          <button class="btn small" type="button" id="p-mapa-quitar" hidden style="align-self:flex-start">Quitar marcador</button>
         </div>
         <div class="seg" role="radiogroup" aria-label="Quién recibe">
           <label class="pill"><input type="radio" name="p-recibe" id="p-recibe-mismo" value="mismo"><span>Recibe el mismo cliente</span></label>
@@ -1139,10 +1146,10 @@ function tarjetaPedido(id, p, opciones){
   if (p.lugar === "evento"){
     lugar.push("Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : ""));
     if (txt(p.eventoDireccion).trim()) lugar.push(" · " + txt(p.eventoDireccion).trim());
-    mapa = enlaceMapa(p.eventoUbicacion, p.eventoDireccion);
+    mapa = enlaceCasa({ubicacion:p.eventoUbicacion, lat:p.entregaLat, lng:p.entregaLng, direccion:p.eventoDireccion});
   } else if (p.lugar === "otra"){
-    lugar.push("Otra dirección" + (txt(p.otraDireccion).trim() ? ": " + txt(p.otraDireccion).trim() : ""));
-    mapa = enlaceMapa(p.otraUbicacion, p.otraDireccion);
+    lugar.push("Otra dirección" + (txt(p.otraDireccion).trim() ? ": " + txt(p.otraDireccion).trim() : coord({lat:p.entregaLat, lng:p.entregaLng}) ? " (marcada en el mapa)" : ""));
+    mapa = enlaceCasa({ubicacion:p.otraUbicacion, lat:p.entregaLat, lng:p.entregaLng, direccion:p.otraDireccion});
   } else {
     lugar.push("Casa" + (txt(c.direccion).trim() ? ": " + txt(c.direccion).trim() : " del cliente"));
     mapa = enlaceCasa(c);
@@ -1325,7 +1332,9 @@ function popupCliente(id){
     txt(c.celular).trim() ? h("span",{text:txt(c.celular).trim()}) : null,
     prox ? h("span",{text:"Próxima entrega: " + etiquetaDia(fechaOk(prox[1].fecha)).toLowerCase() + (horaOk(prox[1].hora) ? " " + horaOk(prox[1].hora) : "")}) : null,
     llegar ? link(llegar, "Cómo llegar") : null,
-    h("button",{class:"btn small",type:"button",text:"Ver ficha",onclick:function(){ abrirFicha(id); }}));
+    h("div",{class:"fila-btn"},
+      h("button",{class:"btn small",type:"button",text:"Ver ficha",onclick:function(){ abrirFicha(id); }}),
+      h("button",{class:"btn small",type:"button",text:"Cambiar ubicación",onclick:function(){ if (MG) MG.closePopup(); abrirCliente(id, true); }})));
 }
 var MG = null, MGcapa = null, mapaEl = null;
 function vistaMapa(){
@@ -1356,24 +1365,35 @@ function montarMapaGrande(){
   });
   if (nuevo && puntos.length) MG.fitBounds(puntos, {padding:[60,60], maxZoom:17});
 }
-var MC = null, MCm = null;
-function ponerMarcadorChico(p){
-  if (MC && MCm){ MC.removeLayer(MCm); MCm = null; }
-  if (MC && p) MCm = L.marker(p, {icon:pin("")}).addTo(MC);
-  FC.pos = p || null;
-  $("c-mapa-quitar").hidden = !p;
-  $("c-mapa-txt").textContent = p ? "Marcador puesto. Tocá otro lugar para moverlo." : "Tocá el mapa en el lugar de la casa. El mapa necesita internet.";
-}
-function montarMapaChico(p){
-  if (!window.L){ FC.pos = p || null; return; }
-  if (!MC){
-    MC = L.map("c-mapa"); capaCalles().addTo(MC);
-    MC.on("click", function(e){ ponerMarcadorChico([e.latlng.lat, e.latlng.lng]); });
+function crearSelector(elId, txtId, quitarId, textoVacio){
+  var st = {mapa:null, marca:null, pos:null};
+  function texto(){
+    $(quitarId).hidden = !st.pos;
+    $(txtId).textContent = st.pos ? "Marcador puesto. Arrastralo o tocá otro lugar para moverlo." : textoVacio;
   }
-  MC.invalidateSize(false);
-  MC.setView(p || ALUMINE, p ? 17 : 15, {animate:false});
-  ponerMarcadorChico(p);
+  function poner(p){
+    if (st.mapa && st.marca){ st.mapa.removeLayer(st.marca); st.marca = null; }
+    st.pos = p || null;
+    if (st.mapa && p){
+      st.marca = L.marker(p, {icon:pin(""), draggable:true, autoPan:true}).addTo(st.mapa);
+      st.marca.on("dragend", function(){ var ll = st.marca.getLatLng(); st.pos = [ll.lat, ll.lng]; texto(); });
+    }
+    texto();
+  }
+  st.montar = function(p, centro){
+    if (!window.L){ st.pos = p || null; texto(); return; }
+    if (!st.mapa){
+      st.mapa = L.map(elId); capaCalles().addTo(st.mapa);
+      st.mapa.on("click", function(e){ poner([e.latlng.lat, e.latlng.lng]); });
+    }
+    st.mapa.invalidateSize(false);
+    st.mapa.setView(p || centro || ALUMINE, p || centro ? 17 : 15, {animate:false});
+    poner(p);
+  };
+  $(quitarId).addEventListener("click", function(){ poner(null); });
+  return st;
 }
+var SC = null, SP = null;
 
 /* ---------- avisos en la tablet ---------- */
 function cfgAvisos(){
@@ -2079,7 +2099,7 @@ function desarmar(btn, textoBase){ btn.dataset.armado = ""; btn.textContent = te
 
 /* ---------- formulario de cliente ---------- */
 var FC = { id:null, blob:null, quitar:false, url:null, pos:null };
-function abrirCliente(id){
+function abrirCliente(id, enfocarMapa){
   var c = id ? (S.clientes.get(id) || {}) : {};
   FC = { id:id, blob:null, quitar:false, url:null, pos:null };
   $("dc-titulo").textContent = id ? "Editar cliente" : "Nuevo cliente";
@@ -2095,9 +2115,11 @@ function abrirCliente(id){
   $("c-guardar").disabled = false;
   $("dlg-cliente").showModal();
   $("dlg-cliente").querySelector(".sheet-body").scrollTop = 0;
-  montarMapaChico(coord(c));
+  if (!SC) SC = crearSelector("c-mapa", "c-mapa-txt", "c-mapa-quitar", "Tocá el mapa en el lugar de la casa. El mapa necesita internet.");
+  SC.montar(coord(c));
+  if (enfocarMapa) $("c-mapa").scrollIntoView({block:"center"});
 }
-$("c-mapa-quitar").addEventListener("click", function(){ ponerMarcadorChico(null); });
+
 function achicar(file, lado){
   return new Promise(function(ok, mal){
     var u = URL.createObjectURL(file), im = new Image();
@@ -2142,7 +2164,7 @@ $("form-cliente").addEventListener("submit", async function(ev){
     await api.guardar("clientes", id, {
       nombre:nombre, celular:$("c-celular").value.trim(), direccion:$("c-direccion").value.trim(),
       ubicacion:$("c-link").value.trim(), notas:$("c-notas").value.trim(), fotoId:fotoId,
-      lat:FC.pos ? FC.pos[0] : null, lng:FC.pos ? FC.pos[1] : null,
+      lat:SC && SC.pos ? SC.pos[0] : (FC.id ? (coord(previo) || [null])[0] : null), lng:SC && SC.pos ? SC.pos[1] : (FC.id ? (coord(previo) || [null, null])[1] : null),
       creado:previo.creado || new Date().toISOString() });
     if (fotoVieja && fotoVieja !== fotoId && S.assets) S.assets.delete(fotoVieja).catch(function(){});
     $("dlg-cliente").close();
@@ -2220,6 +2242,9 @@ function abrirPedido(id, clienteId, fechaInicial, enfocarLugar){
   ponerRadio("p-lugar", p.lugar === "evento" || p.lugar === "otra" ? p.lugar : "casa");
   var cli = S.clientes.get($("p-cliente").value);
   $("p-casa-dir").value = cli ? txt(cli.direccion) : "";
+  FP.posCasa = cli ? coord(cli) : null;
+  FP.posEnt = coord({lat:p.entregaLat, lng:p.entregaLng});
+  FP.modoMapa = "";
   $("p-ot-direccion").value = txt(p.otraDireccion); $("p-ot-link").value = txt(p.otraUbicacion);
   $("p-ev-nombre").value = txt(p.eventoNombre); $("p-ev-direccion").value = txt(p.eventoDireccion); $("p-ev-link").value = txt(p.eventoUbicacion);
   ponerRadio("p-recibe", p.recibeOtro ? "otro" : "mismo");
@@ -2229,6 +2254,7 @@ function abrirPedido(id, clienteId, fechaInicial, enfocarLugar){
   sincronizar();
   $("dlg-pedido").showModal();
   $("dlg-pedido").querySelector(".sheet-body").scrollTop = 0;
+  mapaPedido();
   if (enfocarLugar){
     var lg = radio("p-lugar"), campo = lg === "otra" ? $("p-ot-direccion") : lg === "evento" ? $("p-ev-direccion") : $("p-casa").hidden ? null : $("p-casa-dir");
     if (campo){ campo.scrollIntoView({block:"center"}); campo.focus(); }
@@ -2237,7 +2263,27 @@ function abrirPedido(id, clienteId, fechaInicial, enfocarLugar){
 $("p-cliente").addEventListener("change", function(){
   var c = S.clientes.get(this.value);
   $("p-casa-dir").value = c ? txt(c.direccion) : "";
+  if (FP.modoMapa === "casa") FP.modoMapa = "";
+  FP.posCasa = c ? coord(c) : null;
+  mapaPedido();
 });
+function guardarPosMapa(){
+  if (!SP) return;
+  if (FP.modoMapa === "casa") FP.posCasa = SP.pos; else if (FP.modoMapa === "ent") FP.posEnt = SP.pos;
+}
+function mapaPedido(){
+  if (!$("dlg-pedido").open) return;
+  guardarPosMapa();
+  var esCasa = (radio("p-lugar") || "casa") === "casa";
+  FP.modoMapa = esCasa ? "casa" : "ent";
+  $("p-mapa-lbl").textContent = esCasa ? "Ubicación de la casa en el mapa" : "Ubicación de la entrega en el mapa";
+  if (!SP) SP = crearSelector("p-mapa", "p-mapa-txt", "p-mapa-quitar", "");
+  SP.montar(esCasa ? FP.posCasa : FP.posEnt, esCasa ? null : FP.posCasa);
+  if (!SP.pos) $("p-mapa-txt").textContent = esCasa
+    ? "Tocá el mapa en el lugar de la casa. Se guarda en la ficha del cliente. El mapa necesita internet."
+    : "Tocá el mapa en el lugar de la entrega. Queda guardado solo para este pedido. El mapa necesita internet.";
+}
+document.querySelectorAll('input[name="p-lugar"]').forEach(function(r){ r.addEventListener("change", mapaPedido); });
 $("form-pedido").addEventListener("submit", async function(ev){
   ev.preventDefault();
   var clienteId = $("p-cliente").value, nuevo = !clienteId;
@@ -2246,20 +2292,25 @@ $("form-pedido").addEventListener("submit", async function(ev){
   var previo = FP.id ? (S.pedidos.get(FP.id) || {}) : {};
   var t = Number($("p-total").value), lugarSel = radio("p-lugar") || "casa", evento = lugarSel === "evento", otraDir = lugarSel === "otra";
   var otro = radio("p-recibe") === "otro", tarjeta = $("p-tarjeta").checked;
-  if (otraDir && !$("p-ot-direccion").value.trim() && !$("p-ot-link").value.trim()){ toast("Falta la dirección de entrega."); $("p-ot-direccion").focus(); return; }
+  if (otraDir && !$("p-ot-direccion").value.trim() && !$("p-ot-link").value.trim() && !(SP && SP.pos && FP.modoMapa === "ent")){ toast("Falta la dirección de entrega o el marcador en el mapa."); $("p-ot-direccion").focus(); return; }
   var avisoDir = "";
+  guardarPosMapa();
+  var posCasa = FP.posCasa || null, posEnt = lugarSel === "casa" ? null : (FP.posEnt || null);
   $("p-guardar").disabled = true;
   try {
     if (nuevo){
       clienteId = api.nuevoId("clientes");
       await api.guardar("clientes", clienteId, { nombre:$("p-n-nombre").value.trim(), celular:$("p-n-celular").value.trim(),
-        direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"", lat:null, lng:null, creado:new Date().toISOString() });
+        direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"",
+        lat:lugarSel === "casa" && posCasa ? posCasa[0] : null, lng:lugarSel === "casa" && posCasa ? posCasa[1] : null, creado:new Date().toISOString() });
     }
     if (!nuevo && lugarSel === "casa"){
-      var cli = S.clientes.get(clienteId), nuevaDir = $("p-casa-dir").value.trim();
-      if (cli && nuevaDir !== txt(cli.direccion).trim()){
-        await api.guardar("clientes", clienteId, Object.assign({}, cli, {direccion:nuevaDir}));
-        avisoDir = " También se cambió la dirección en la ficha de " + (txt(cli.nombre) || "el cliente") + "." + (coord(cli) ? " Revisá el marcador del mapa en su ficha." : "");
+      var cli = S.clientes.get(clienteId), nuevaDir = $("p-casa-dir").value.trim(), antes = coord(cli || {});
+      var cambioDir = cli && nuevaDir !== txt(cli.direccion).trim();
+      var cambioPos = cli && JSON.stringify(antes) !== JSON.stringify(posCasa);
+      if (cambioDir || cambioPos){
+        await api.guardar("clientes", clienteId, Object.assign({}, cli, {direccion:nuevaDir, lat:posCasa ? posCasa[0] : null, lng:posCasa ? posCasa[1] : null}));
+        avisoDir = " También se actualizó " + (cambioDir && cambioPos ? "la dirección y el marcador" : cambioDir ? "la dirección" : "el marcador del mapa") + " en la ficha de " + (txt(cli.nombre) || "el cliente") + ".";
       }
     }
     var id = FP.id || api.nuevoId("pedidos");
@@ -2272,6 +2323,7 @@ $("form-pedido").addEventListener("submit", async function(ev){
       avisoCant:Math.max(0, Math.floor(Number($("p-aviso-cant").value)) || 0), avisoUnidad:$("p-aviso-unidad").value,
       lugar:lugarSel,
       otraDireccion:otraDir ? $("p-ot-direccion").value.trim() : "", otraUbicacion:otraDir ? $("p-ot-link").value.trim() : "",
+      entregaLat:posEnt ? posEnt[0] : null, entregaLng:posEnt ? posEnt[1] : null,
       eventoNombre:evento ? $("p-ev-nombre").value.trim() : "", eventoDireccion:evento ? $("p-ev-direccion").value.trim() : "",
       eventoUbicacion:evento ? $("p-ev-link").value.trim() : "",
       recibeOtro:otro, recibeNombre:otro ? $("p-r-nombre").value.trim() : "", recibeCelular:otro ? $("p-r-celular").value.trim() : "",
