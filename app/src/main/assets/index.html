@@ -313,6 +313,8 @@ h1{font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-
   .compra-items li{flex-direction:column;gap:0}
 }
 
+.btn-link{font:inherit;font-weight:700;color:var(--accent);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
 .vacio{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted);display:flex;flex-direction:column;gap:12px;align-items:center}
 
 dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:22px;width:min(740px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:hidden}
@@ -440,7 +442,17 @@ textarea{min-height:92px;resize:vertical}
         </div>
         <div class="seg" role="radiogroup" aria-label="Lugar de entrega">
           <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-casa" value="casa"><span>En la casa del cliente</span></label>
+          <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-otra" value="otra"><span>En otra dirección</span></label>
           <label class="pill"><input type="radio" name="p-lugar" id="p-lugar-evento" value="evento"><span>En un evento o salón</span></label>
+        </div>
+        <div id="p-casa" class="campo">
+          <label for="p-casa-dir">Dirección de la casa</label>
+          <input type="text" id="p-casa-dir" autocomplete="off">
+          <small>Si la cambiás, se actualiza también en la ficha del cliente. Si es solo para esta entrega, elegí “En otra dirección”.</small>
+        </div>
+        <div id="p-otra" class="dos">
+          <div class="campo" style="grid-column:1/-1"><label for="p-ot-direccion">Dirección de entrega</label><input type="text" id="p-ot-direccion" autocomplete="off" placeholder="Calle y número, barrio o una referencia"></div>
+          <div class="campo" style="grid-column:1/-1"><label for="p-ot-link">Enlace de ubicación</label><input type="url" id="p-ot-link" inputmode="url" autocomplete="off"><small>Opcional. Pegá el enlace de Google Maps o de WhatsApp.</small></div>
         </div>
         <div id="p-evento" class="dos">
           <div class="campo"><label for="p-ev-nombre">Salón o lugar del evento</label><input type="text" id="p-ev-nombre" autocomplete="off"></div>
@@ -1128,11 +1140,15 @@ function tarjetaPedido(id, p, opciones){
     lugar.push("Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : ""));
     if (txt(p.eventoDireccion).trim()) lugar.push(" · " + txt(p.eventoDireccion).trim());
     mapa = enlaceMapa(p.eventoUbicacion, p.eventoDireccion);
+  } else if (p.lugar === "otra"){
+    lugar.push("Otra dirección" + (txt(p.otraDireccion).trim() ? ": " + txt(p.otraDireccion).trim() : ""));
+    mapa = enlaceMapa(p.otraUbicacion, p.otraDireccion);
   } else {
     lugar.push("Casa" + (txt(c.direccion).trim() ? ": " + txt(c.direccion).trim() : " del cliente"));
     mapa = enlaceCasa(c);
   }
   if (mapa) lugar.push(" · ", link(mapa, "Cómo llegar"));
+  if (!p.entregado) lugar.push(" · ", h("button",{class:"btn-link",type:"button",text:"Cambiar",onclick:function(){ abrirPedido(id, null, null, true); }}));
   dato("Lugar", lugar);
 
   if (p.recibeOtro){
@@ -1233,7 +1249,7 @@ function avisoProxima(pend, hoy){
   var dias = Math.round((aFecha(f) - aFecha(hoy)) / 86400000);
   var cuando = dias === 0 ? "Hoy" : dias === 1 ? "Mañana" : mayus(fmtCorto.format(aFecha(f))) + " · en " + dias + " días";
   if (horaOk(p.hora)) cuando += " · " + horaOk(p.hora) + " h";
-  var lugar = p.lugar === "evento" ? "Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : "") : "Casa del cliente";
+  var lugar = p.lugar === "evento" ? "Evento" + (txt(p.eventoNombre).trim() ? ": " + txt(p.eventoNombre).trim() : "") : p.lugar === "otra" ? "En " + lugarCorto(p) : "Casa del cliente";
   return h("section",{class:"proxima","aria-label":"Próxima entrega"},
     ico("truck","marca"),
     h("div",{class:"lado"},
@@ -1367,6 +1383,7 @@ function cfgAvisos(){
 }
 function lugarCorto(p){
   var c = S.clientes.get(p.clienteId) || {};
+  if (p.lugar === "otra") return txt(p.otraDireccion).trim() || "Otra dirección";
   return p.lugar === "evento" ? (txt(p.eventoNombre).trim() || txt(p.eventoDireccion).trim() || "Evento") : (txt(c.direccion).trim() || "Casa del cliente");
 }
 var UNIDAD_MS = {min:60000, horas:3600000, dias:86400000};
@@ -2156,7 +2173,10 @@ function ponerRadio(nombre, valor){ document.querySelectorAll('input[name="' + n
 function sincronizar(){
   $("p-nuevo").hidden = $("p-cliente").value !== "";
   $("p-nota-wrap").hidden = !$("p-tarjeta").checked;
-  $("p-evento").hidden = radio("p-lugar") !== "evento";
+  var lug = radio("p-lugar");
+  $("p-evento").hidden = lug !== "evento";
+  $("p-otra").hidden = lug !== "otra";
+  $("p-casa").hidden = lug !== "casa" || $("p-cliente").value === "";
   $("p-recibe-datos").hidden = radio("p-recibe") !== "otro";
   var t = Number($("p-total").value), pago = radio("p-pago"), info = "";
   if (isFinite(t) && t > 0){
@@ -2179,7 +2199,7 @@ function sincronizar(){
 $("form-pedido").addEventListener("input", sincronizar);
 $("form-pedido").addEventListener("change", sincronizar);
 
-function abrirPedido(id, clienteId, fechaInicial){
+function abrirPedido(id, clienteId, fechaInicial, enfocarLugar){
   var p = id ? (S.pedidos.get(id) || {}) : {};
   FP = { id:id };
   $("dp-titulo").textContent = id ? "Editar pedido" : "Nuevo pedido";
@@ -2197,7 +2217,10 @@ function abrirPedido(id, clienteId, fechaInicial){
   $("p-fecha").value = fechaOk(p.fecha) || (id ? "" : fechaOk(fechaInicial)); $("p-hora").value = horaOk(p.hora);
   var avp = avisoPropio(p);
   $("p-aviso-cant").value = avp ? avp.n : ""; $("p-aviso-unidad").value = avp ? avp.u : "dias";
-  ponerRadio("p-lugar", p.lugar === "evento" ? "evento" : "casa");
+  ponerRadio("p-lugar", p.lugar === "evento" || p.lugar === "otra" ? p.lugar : "casa");
+  var cli = S.clientes.get($("p-cliente").value);
+  $("p-casa-dir").value = cli ? txt(cli.direccion) : "";
+  $("p-ot-direccion").value = txt(p.otraDireccion); $("p-ot-link").value = txt(p.otraUbicacion);
   $("p-ev-nombre").value = txt(p.eventoNombre); $("p-ev-direccion").value = txt(p.eventoDireccion); $("p-ev-link").value = txt(p.eventoUbicacion);
   ponerRadio("p-recibe", p.recibeOtro ? "otro" : "mismo");
   $("p-r-nombre").value = txt(p.recibeNombre); $("p-r-celular").value = txt(p.recibeCelular);
@@ -2206,20 +2229,38 @@ function abrirPedido(id, clienteId, fechaInicial){
   sincronizar();
   $("dlg-pedido").showModal();
   $("dlg-pedido").querySelector(".sheet-body").scrollTop = 0;
+  if (enfocarLugar){
+    var lg = radio("p-lugar"), campo = lg === "otra" ? $("p-ot-direccion") : lg === "evento" ? $("p-ev-direccion") : $("p-casa").hidden ? null : $("p-casa-dir");
+    if (campo){ campo.scrollIntoView({block:"center"}); campo.focus(); }
+  }
 }
+$("p-cliente").addEventListener("change", function(){
+  var c = S.clientes.get(this.value);
+  $("p-casa-dir").value = c ? txt(c.direccion) : "";
+});
 $("form-pedido").addEventListener("submit", async function(ev){
   ev.preventDefault();
   var clienteId = $("p-cliente").value, nuevo = !clienteId;
   if (nuevo && !$("p-n-nombre").value.trim()){ toast("Falta el nombre del cliente."); $("p-n-nombre").focus(); return; }
   if (!$("p-pedido").value.trim()){ toast("Falta escribir qué pidió."); $("p-pedido").focus(); return; }
   var previo = FP.id ? (S.pedidos.get(FP.id) || {}) : {};
-  var t = Number($("p-total").value), evento = radio("p-lugar") === "evento", otro = radio("p-recibe") === "otro", tarjeta = $("p-tarjeta").checked;
+  var t = Number($("p-total").value), lugarSel = radio("p-lugar") || "casa", evento = lugarSel === "evento", otraDir = lugarSel === "otra";
+  var otro = radio("p-recibe") === "otro", tarjeta = $("p-tarjeta").checked;
+  if (otraDir && !$("p-ot-direccion").value.trim() && !$("p-ot-link").value.trim()){ toast("Falta la dirección de entrega."); $("p-ot-direccion").focus(); return; }
+  var avisoDir = "";
   $("p-guardar").disabled = true;
   try {
     if (nuevo){
       clienteId = api.nuevoId("clientes");
       await api.guardar("clientes", clienteId, { nombre:$("p-n-nombre").value.trim(), celular:$("p-n-celular").value.trim(),
         direccion:$("p-n-direccion").value.trim(), ubicacion:"", notas:"", fotoId:"", lat:null, lng:null, creado:new Date().toISOString() });
+    }
+    if (!nuevo && lugarSel === "casa"){
+      var cli = S.clientes.get(clienteId), nuevaDir = $("p-casa-dir").value.trim();
+      if (cli && nuevaDir !== txt(cli.direccion).trim()){
+        await api.guardar("clientes", clienteId, Object.assign({}, cli, {direccion:nuevaDir}));
+        avisoDir = " También se cambió la dirección en la ficha de " + (txt(cli.nombre) || "el cliente") + "." + (coord(cli) ? " Revisá el marcador del mapa en su ficha." : "");
+      }
     }
     var id = FP.id || api.nuevoId("pedidos");
     await api.guardar("pedidos", id, {
@@ -2229,7 +2270,8 @@ $("form-pedido").addEventListener("submit", async function(ev){
       total:isFinite(t) && t > 0 ? t : 0, pago:radio("p-pago") || "nada",
       fecha:fechaOk($("p-fecha").value), hora:horaOk($("p-hora").value),
       avisoCant:Math.max(0, Math.floor(Number($("p-aviso-cant").value)) || 0), avisoUnidad:$("p-aviso-unidad").value,
-      lugar:evento ? "evento" : "casa",
+      lugar:lugarSel,
+      otraDireccion:otraDir ? $("p-ot-direccion").value.trim() : "", otraUbicacion:otraDir ? $("p-ot-link").value.trim() : "",
       eventoNombre:evento ? $("p-ev-nombre").value.trim() : "", eventoDireccion:evento ? $("p-ev-direccion").value.trim() : "",
       eventoUbicacion:evento ? $("p-ev-link").value.trim() : "",
       recibeOtro:otro, recibeNombre:otro ? $("p-r-nombre").value.trim() : "", recibeCelular:otro ? $("p-r-celular").value.trim() : "",
@@ -2237,7 +2279,7 @@ $("form-pedido").addEventListener("submit", async function(ev){
       entregado:!!previo.entregado, creado:previo.creado || new Date().toISOString() });
     if (FP.items){ S.orden = new Map(); S.ordenNota = ""; pintar(); }
     $("dlg-pedido").close();
-    toast("Pedido guardado.");
+    toast("Pedido guardado." + avisoDir);
   } catch(e){
     toast("No se pudo guardar. Revisá la conexión y probá de nuevo.");
     $("p-guardar").disabled = false;
